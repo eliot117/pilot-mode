@@ -29,8 +29,12 @@ Install it and it starts. You choose your chat's model once, and you never touch
 ```
 
 <p align="center">
-  <img src="docs/readme/terminal-low.png" alt="Claude Code in a terminal: a quick question runs on Sonnet at Low effort, with one small Haiku routing call" width="100%">
-  <br><sub>A real terminal session on Claude Code 2.1.346: a quick question, at Low effort.</sub>
+  <img src="docs/readme/terminal-low.png" alt="A quick question in Claude Code: Sonnet 5.5 at Low effort" width="100%">
+  <br><sub>1. A quick question: <b>Low</b> effort.</sub>
+</p>
+<p align="center">
+  <img src="docs/readme/terminal-high.png" alt="The next prompt, a security question, in the same session: still Sonnet 5.5, now at High effort" width="100%">
+  <br><sub>2. A security question in the same session: effort goes up to <b>High</b>. The model stays Sonnet 5.5.</sub>
 </p>
 
 <table>
@@ -172,11 +176,6 @@ Every prompt takes the cheapest route that is still adequate. Code sets a floor 
 ## What the bar shows
 
 One quiet line above the prompt, in your theme's colors. It reports what actually ran.
-
-<p align="center">
-  <img src="docs/readme/terminal-medium.png" alt="The same session on a harder task: effort moves to Medium, a Haiku agent looks up the code and a Sonnet agent proposes the fix" width="100%">
-  <br><sub>The next prompt in that session. Effort moves to Medium, a Haiku agent does the lookup and a Sonnet agent proposes the fix. The chat stays on Sonnet.</sub>
-</p>
 
 | On the bar | Means |
 |---|---|
