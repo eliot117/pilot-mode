@@ -4,6 +4,13 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-12-14
+
+### Changed
+- When a nested session call names no model and Pilot Mode knows the chat's model, it names one: the chat's own, or a cheaper one the brief allows. A higher pick is capped to the chat's. Before, the model was named only when it was cheaper, so the app could use your default subagent model instead. A Fable chat now gets a pick from Opus down.
+- The "how it works" diagram shows the agent path like the effort path: pick a model, then the effort, then one shared finish.
+- The ladder diagram no longer shows T0 to T4.
+
 ## [0.17.0] - 2026-12-14
 
 ### Added

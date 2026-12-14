@@ -3,7 +3,7 @@
 <p>
   <a href="https://github.com/eliot117/pilot-mode/actions/workflows/test.yml"><img alt="Test status" src="https://github.com/eliot117/pilot-mode/actions/workflows/test.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-22d3ee"></a>
-  <img alt="Version 0.17.0" src="https://img.shields.io/badge/version-0.17.0-fbbf24">
+  <img alt="Version 0.18.0" src="https://img.shields.io/badge/version-0.18.0-fbbf24">
   <img alt="Claude Code 2.1.287 or later" src="https://img.shields.io/badge/Claude%20Code-2.1.287%2B-38bdf8">
 </p>
 
@@ -170,10 +170,10 @@ To change this, put a `config.json` in the plugin data directory (see Settings),
 Every prompt takes the cheapest route that is still adequate. Code sets a floor for risky work, and the judge never lowers it. In your chat it sets only the effort: your model stays. A subagent's model comes from its kind and a separate Haiku judge.
 
 <p align="center">
-  <img src="docs/readme/ladder.svg" alt="The ladder: Haiku, Sonnet, Opus and Fable, each at low, medium, high, xhigh and max effort. Every one of those pairs can be picked. T0 to T4 is how hard the judge rates a task, and sets the lowest effort it can run at. T0 to T2 can run at low on any model. T3 starts at high on Haiku and Sonnet, and at medium on Opus. T4 starts at medium on Haiku, and at high on Sonnet and Opus. Fable is off until you allow it." width="100%">
+  <img src="docs/readme/ladder.svg" alt="The ladder: Haiku, Sonnet, Opus and Fable, each at low, medium, high, xhigh and max effort. Every model can run at any of the five. Your chat keeps its own model. Fable is off until you allow it." width="100%">
 </p>
 
-**Nested sessions.** When the judge reads a prompt as its own long strand of work, Pilot Mode asks the chat to start a nested session for it (the desktop app's `start_session`). It adds an effort judged from the brief, and a cheaper model when the brief allows. The app holds both at or below your chat's. Set `"nestedSessions": false` in `config.json` to turn this off.
+**Nested sessions.** When the judge reads a prompt as its own long strand of work, Pilot Mode asks the chat to start a nested session for it (the desktop app's `start_session`). It picks a model from the brief first (your chat's, or a cheaper one), then an effort, and names both on the call. Both stay at or below your chat's. Set `"nestedSessions": false` in `config.json` to turn this off.
 
 **Any model, any effort.** The judge picks from low, medium, high, xhigh and max for your chat and for each subagent. The minimums left are for hard or risky work: a subagent of critical work starts at high (read-only search excepted); in your chat, complex, high-tier or critical work starts at high on Sonnet, the hardest work at high on Opus, and critical work at medium or more on Opus. An automatic retry after a failed check raises effort no further than high. A level you set yourself always wins.
 
@@ -223,7 +223,7 @@ Source: [Mods overview, where mods run](https://code.claude.com/docs/en/plugins/
 ## How it works
 
 <p align="center">
-  <img src="docs/readme/flow.svg" alt="How Pilot Mode works: your prompt goes to three judges, then the route. In your chat only the effort changes, among low, medium, high, xhigh and max. Work handed to a subagent or a nested session gets its own model, and links back to the same effort change route for its effort." width="100%">
+  <img src="docs/readme/flow.svg" alt="How Pilot Mode works: your prompt goes to three judges, then the route. In your chat only the effort changes, among low, medium, high, xhigh and max. A subagent or nested session first gets a model (Haiku, Sonnet, Opus, or Fable for a subagent if you allowed it), then an effort through the same effort step. A nested session never goes above your chat's model or effort. Both paths end where the work runs, and an agent's results come back to your chat." width="100%">
 </p>
 
 Each prompt takes one of four paths:

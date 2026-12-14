@@ -1430,21 +1430,26 @@ async function helperPick($: EngineInterface, e: any, model: string | undefined)
 }
 
 // v4SessionStart: the chat starts a nested session. The brief is judged like a subagent's task: the effort for it, and
-// a cheaper model when the tier judge says so. What the call names itself stays.
+// the chat's model, or a cheaper one when the tier judge says so. What the call names itself stays.
 export async function v4SessionStart($: EngineInterface, e: any, next: any) {
   const brief = sessionBrief(e)
   if (!brief || S.mode !== 'auto' || S.policy !== 'auto' || !S.cfg.nestedSessions) return next(e)
   const chatModel = S.current?.model ?? S.appModel ?? S.sessionModel
-  const parent = familyOf(chatModel ?? '')
+  // A session is never named Fable, so a Fable chat picks from opus down.
+  const fable = isFable(chatModel ?? '')
+  const parent = fable ? 'opus' : familyOf(chatModel ?? '')
   const task = { prompt: brief, subagentType: 'nested session', description: e.title, parentModel: chatModel }
   const floor = S.envelope?.risk.effective === 'critical' && !readOnlyTask(brief) ? parent : null
   const tp = parent && !e.model ? await tierPick($, task, parent, floor) : null
-  const model = tp?.moved ? tp.model : parent
+  // Capped at the chat's family before the effort is judged, so the effort is judged for the model that runs.
+  const rank = ['haiku', 'sonnet', 'opus']
+  const model = tp?.moved && rank.indexOf(tp.model) <= rank.indexOf(parent!) ? tp.model : parent
   const hp = e.effort ? null : await helperPick($, task, model ? `claude-${model}-5-5` : chatModel)
-  const add = sessionArgs(e, { model, parent, effort: hp?.effort ?? null, chatEffort: S.current?.effort ?? null })
+  const add = sessionArgs(e, { model, parent: fable ? 'fable' : parent, effort: hp?.effort ?? null, chatEffort: S.current?.effort ?? null, chatModel })
   if (!add.model && !add.effort) return noteSession($, e, await next(e), chatModel, S.current?.effort ?? null)
-  $.ui.toast(`Pilot Mode: nested session on ${add.model ? model : 'the chat model'}${add.effort ? ` at ${add.effort}` : ''}.`)
-  S.records.push({ v: 1, kind: 'spawn', at: await now($), sessionId: S.sessionId, taskId: S.envelope?.taskId ?? 'none', type: 'nested-session', to: model ?? null, effort: add.effort, why: hp?.why ?? tp?.why ?? 'nested session' })
+  const named = add.model ? familyOf(add.model) : e.model ?? null // the pick after the cap, else the call's own
+  $.ui.toast(`Pilot Mode: nested session on ${named ?? 'the chat model'}${add.effort ? ` at ${add.effort}` : ''}.`)
+  S.records.push({ v: 1, kind: 'spawn', at: await now($), sessionId: S.sessionId, taskId: S.envelope?.taskId ?? 'none', type: 'nested-session', to: named, effort: add.effort, why: hp?.why ?? tp?.why ?? 'nested session' })
   const sent = { ...e, ...add }
   return noteSession($, sent, await next(sent), chatModel, S.current?.effort ?? null)
 }

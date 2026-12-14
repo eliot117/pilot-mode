@@ -15,17 +15,25 @@ describe('sessionBrief', () => {
 })
 
 describe('sessionArgs', () => {
-  test('adds a cheaper model and the judged effort', () => {
+  test('adds the picked model and the judged effort', () => {
     expect(sessionArgs({}, pick)).toEqual({ model: 'claude-sonnet-5-5', effort: 'high' })
   })
   test('passes every effort, capped at the chat effort', () => {
     for (const effort of ['low', 'medium', 'high', 'xhigh', 'max'] as const) expect(sessionArgs({}, { ...pick, effort, chatEffort: 'max' })).toEqual({ model: 'claude-sonnet-5-5', effort })
     expect(sessionArgs({}, { ...pick, effort: 'max', chatEffort: 'medium' }).effort).toBe('medium')
   })
-  test('keeps what the call names, and never names a model that is not cheaper', () => {
+  test('keeps what the call names', () => {
     expect(sessionArgs({ model: 'x', effort: 'low' }, pick)).toEqual({})
-    expect(sessionArgs({}, { ...pick, model: 'opus' })).toEqual({ effort: 'high' })
-    expect(sessionArgs({}, { ...pick, model: 'opus', parent: 'sonnet', effort: null })).toEqual({})
+  })
+  test('same family is named', () => {
+    expect(sessionArgs({}, { ...pick, model: 'opus' })).toEqual({ model: 'claude-opus-5-5', effort: 'high' })
+    expect(sessionArgs({}, { ...pick, model: 'opus', parent: 'fable', effort: null })).toEqual({ model: 'claude-opus-5-5' })
+  })
+  test('higher pick is capped', () => {
+    expect(sessionArgs({}, { ...pick, model: 'opus', parent: 'sonnet', effort: null })).toEqual({ model: 'claude-sonnet-5-5' })
+  })
+  test('an unknown chat family gets no model', () => {
+    expect(sessionArgs({}, { ...pick, parent: null })).toEqual({ effort: 'high' })
   })
 })
 
@@ -61,6 +69,20 @@ describe('start_session from an Opus chat', () => {
     await $.tool.call({ tool: 'mcp__ccd_session__start_session', title: 'notes', prompt: 'list the importer notes', initiation: 'user_asked' })
     // The balanced tier is Sonnet, cheaper than the Opus chat.
     expect(h.toolInputs.at(-1).model).toBe('claude-sonnet-5-5')
+  })
+  test('a brief that keeps the chat family still names it', async ($, on) => {
+    const h = harness(on, { policy: 'auto', routing: false, judge: judge({ tier: 'T1' }), effortJudge: () => JSON.stringify({ model: 'opus', effort: 'low', why: 'small' }) })
+    await h.submit($, 'tidy the importer notes')
+    await h.step($, 'claude-opus-5-5')
+    await $.tool.call({ tool: 'mcp__ccd_session__start_session', title: 'notes', prompt: 'list the importer notes', initiation: 'user_asked' })
+    expect(h.toolInputs.at(-1).model).toBe('claude-opus-5-5')
+  })
+  test('a Fable chat names opus, never Fable', async ($, on) => {
+    const h = harness(on, { policy: 'auto', routing: false, model: 'claude-fable-5-5', config: { activation: 'always' }, judge: judge({ tier: 'T1' }), effortJudge: () => JSON.stringify({ model: 'opus', effort: 'low', why: 'small' }) })
+    await h.submit($, 'tidy the importer notes')
+    await h.step($, 'claude-fable-5-5')
+    await $.tool.call({ tool: 'mcp__ccd_session__start_session', title: 'notes', prompt: 'list the importer notes', initiation: 'user_asked' })
+    expect(h.toolInputs.at(-1).model).toBe('claude-opus-5-5')
   })
   test('nestedSessions false adds nothing', async ($, on) => {
     const h = harness(on, { policy: 'auto', routing: false, config: { nestedSessions: false }, judge: judge({ tier: 'T2', ownSession: true }) })
