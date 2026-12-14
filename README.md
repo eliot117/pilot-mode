@@ -29,8 +29,8 @@ Install it and it starts. You choose your chat's model once, and you never touch
 ```
 
 <p align="center">
-  <img src="docs/readme/demo.gif" alt="A real session: a quick question runs on Haiku at Low, then a JWT migration moves up to Opus because the risk floor rules out Haiku" width="100%">
-  <br><sub>A recording of an earlier version (Claude Code 2.1.308, sped up 1.6 times), which could move the main chat between models. From 0.13.0 it does not.</sub>
+  <img src="docs/readme/terminal-low.png" alt="Claude Code in a terminal: a quick question runs on Sonnet at Low effort, with one small Haiku routing call" width="100%">
+  <br><sub>A real terminal session on Claude Code 2.1.346: a quick question, at Low effort.</sub>
 </p>
 
 <table>
@@ -174,8 +174,8 @@ Every prompt takes the cheapest route that is still adequate. Code sets a floor 
 One quiet line above the prompt, in your theme's colors. It reports what actually ran.
 
 <p align="center">
-  <img src="docs/readme/session.png" alt="Two prompts in a real session, with the bar under each: Haiku Low, then Opus High" width="100%">
-  <br><sub>A real session on Claude Code 2.1.314. Each prompt shows the route it took.</sub>
+  <img src="docs/readme/terminal-medium.png" alt="The same session on a harder task: effort moves to Medium, a Haiku agent looks up the code and a Sonnet agent proposes the fix" width="100%">
+  <br><sub>The next prompt in that session. Effort moves to Medium, a Haiku agent does the lookup and a Sonnet agent proposes the fix. The chat stays on Sonnet.</sub>
 </p>
 
 | On the bar | Means |

@@ -276,7 +276,7 @@ async function commandDirectory(version: string) {
       }],
     })
     // The scanner reads a download command into the GIF's bytes, so the listing links the recording instead of carrying it.
-    rmSync(join(tree, 'docs', 'readme', 'demo.gif'))
+    rmSync(join(tree, 'docs', 'readme', 'demo.gif'), { force: true })
     writeFileSync(join(tree, 'README.md'), linkDemo(read('README.md')))
     const hooksJson = readFileSync(join(tree, 'hooks', 'hooks.json'))
     rmSync(join(tree, 'hooks'), { recursive: true })

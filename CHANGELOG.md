@@ -12,6 +12,9 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 - A `/model` or `/effort` pick made while Pilot Mode is on lasts for one task (your next prompt, until its reply is done). Then Pilot Mode returns the chat to the previous model with `/model`, or, if that is refused, names it on each request and says the picker still shows your pick. It no longer turns routing off.
 - With `/pilot-mode off` picks behave as usual and stay.
 
+- README screenshots retaken from a real terminal session of this version.
+- CI validates and tests the mod on every push and pull request.
+
 ### Removed
 - The main-model routing option: the `mainModel`, `routeModels` and `executor` settings. A `config.json` that still holds them is ignored.
 - All `am:` prompt commands (`am:haiku`, `am:sonnet`, `am:opus`, `am:low` to `am:max`, `am:direct`, `am:run`, `am:explore`, `am:new`, `am:reset`, `am:continue`, `am:handoff`). The words are ordinary text now. With them: forcing a restore of a checkpoint that does not match the repository, and authorizing extra guardian warning windows.
