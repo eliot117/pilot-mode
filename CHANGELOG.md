@@ -4,6 +4,15 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-14
+
+### Changed
+- A subagent runs at the effort judged for its own task, at any of the five levels. Before, it never ran below medium, and the routed policy effort was a minimum under the judge's pick.
+- A Fable subagent runs at the judged effort too. Before, never below high.
+- A subagent of critical work still starts at high; a read-only search has no minimum.
+- Sonnet in your chat no longer stops at medium for ordinary work under the v6b start rule (the shipped `v6c` strategy uses it).
+- The effort ladder diagram shows every pair as available.
+
 ## [0.14.0] - 2026-12-14
 
 ### Added

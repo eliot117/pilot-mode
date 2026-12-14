@@ -1019,9 +1019,16 @@ test('subagents: anything less than clearly read-only counts as a write', () => 
   }
 })
 
-test('subagents: effort is the stronger of the policy and the helper; no helper keeps the policy', () => {
-  assert.equal(subagentEffort('xhigh', 'medium'), 'xhigh')
-  assert.equal(subagentEffort('medium', 'max'), 'max')
+test('subagents: a diagnoser on critical work starts at high, also with no judge pick', () => {
+  const route = (risk: 'critical' | 'elevated') => subagentRoute({ type: 'pilot-mode:diagnoser', parentFamily: 'opus', demand: null, risk })!
+  assert.equal(subagentEffort(route('critical').effort, { effort: 'high', failed: true }), 'high')
+  assert.equal(route('critical').effort, 'high')
+  assert.equal(route('elevated').effort, 'medium')
+})
+
+test('subagents: the helper judge pick stands at any level; no pick keeps the policy', () => {
+  for (const effort of ['low', 'medium', 'high', 'xhigh', 'max'] as const) assert.equal(subagentEffort('high', { effort }), effort)
+  assert.equal(subagentEffort('xhigh', { effort: 'medium', failed: true }), 'xhigh')
   assert.equal(subagentEffort('high', null), 'high')
   assert.equal(subagentEffort('high'), 'high')
 })

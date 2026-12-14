@@ -52,11 +52,11 @@ import { adequacy, attemptCost, CAPABILITY, DEFAULT_PRIORS, demandOf, FLOOR_CAPA
 import { trigger, type Trigger } from './lib/triggers.ts'
 import { workflowArgs } from './lib/stages.ts'
 import { readOnlyTask, subagentEffort, subagentRoute, type SubagentRoute } from './lib/subagents.ts'
-import { effortFor, helperEffort, takesEffort, looksLikeRedo, midTurnNote, REDO_STAY_PROMPTS, thinkingOf } from './lib/effort.ts'
+import { effortFor, helperEffort, maxEffort, takesEffort, looksLikeRedo, midTurnNote, REDO_STAY_PROMPTS, thinkingOf } from './lib/effort.ts'
 import { effortSharesCache, modeOf, providerOf, thinkingRisk, ttlMs, type ProviderEnv } from './lib/mode.ts'
 import { FIVE_MIN, ONE_HOUR, inferTtl } from './lib/ttl.ts'
 import { ckConfig } from './lib/cachecfg.ts'
-import { bounded, helperFloor, helperQuestion, JUDGE_CALL, JUDGE_SYSTEM as EFFORTLESS_SYSTEM, keepsEffort, parseVerdict } from './lib/effortless.ts'
+import { helperQuestion, JUDGE_CALL, JUDGE_SYSTEM as EFFORTLESS_SYSTEM, keepsEffort, parseVerdict } from './lib/effortless.ts'
 import { contextOf, judgeInputFor, NEED_ANCHOR } from './lib/effortless-adapt.ts'
 import { AUTO_ROUTE_SCHEMA, LOW_CONFIDENCE, autoFloors, costOf, escalationStep, executorInput, planAuto, replayOf, routeAuto, type AutoRouteInput, type RouteReplay, type FloorFacts, type Verdicts } from './lib/auto-route.ts'
 import { decisionRequired, firstCalls, legalEffort, optimizeAuto, ownEffort, runningRuledOut, secondCall, shortcutApplies, type AutoChoice, type FamilyVerdict } from './lib/auto.ts'
@@ -1404,19 +1404,24 @@ async function rejudgeAuto($: EngineInterface, note: string, t: Trigger, event: 
   reoptimizeAuto(t, event, await now($), turnId)
 }
 
-// helperPick: upstream "Helpers on". The judge reads the subagent's own task for the subagent's own model; the effort
-// is at least medium (helperFloor). The parent's effort is never copied. A failed call gives the helper floor.
-async function helperPick($: EngineInterface, e: any, model: string | undefined): Promise<{ effort: Effort; why: string } | null> {
+// helperPick: upstream "Helpers on". The judge reads the subagent's own task for the subagent's own model, and may pick
+// any of the five efforts (upstream holds helpers at medium or more; here only a subagent of critical work has a floor, at
+// high, and a read-only search has none). The parent's effort is never copied. `failed` marks a call with no answer: medium, and a routed policy effort stands.
+async function helperPick($: EngineInterface, e: any, model: string | undefined): Promise<{ effort: Effort; why: string; failed?: true } | null> {
   if (e.fork || e.isTeammate || e.workflow || e.resume) return null
   const family = familyOf(model ?? '') ?? familyOf(e.parentModel ?? '') ?? null
   if (!family) return null
   const fixed = pinnedEffort()
   if (fixed) return { effort: fixed, why: `the person set ${fixed}` }
-  const floor = helperFloor('low', 'max')
+  const searcher = e.subagentType === 'Explore' || e.subagentType === 'pilot-mode:explorer' // reads only, so no floor
+  const floor: Effort = S.envelope?.risk.effective === 'critical' && !searcher ? 'high' : 'low'
   const j = await effortlessJudge($, family, helperQuestion(String(e.prompt ?? ''), String(e.subagentType ?? 'subagent')), { messages: await sessionMessages($), purpose: 'effortless-helper' })
-  if (!j.verdict) return { effort: floor, why: 'helper judge failed: helper floor medium' }
-  const effort = bounded(j.verdict.effort, floor, 'max')
-  return { effort, why: `helper judge ${family}: ${j.verdict.effort}${effort !== j.verdict.effort ? ' (helpers start at medium)' : ''}` }
+  if (!j.verdict) {
+    const effort = maxEffort('medium', floor)
+    return { effort, why: `helper judge failed: ${effort}`, failed: true }
+  }
+  const effort = maxEffort(j.verdict.effort, floor)
+  return { effort, why: `helper judge ${family}: ${j.verdict.effort}${effort !== j.verdict.effort ? ' (critical work starts at high)' : ''}` }
 }
 
 // tierPick: the Subagent Model Selector step for a built-in general-purpose subagent with no model chosen. Starts
@@ -1926,7 +1931,7 @@ export async function* v4TurnStep($: EngineInterface, e: any, next: any): AsyncG
       }
       return res
     }
-    // effortless helperFloor: a Pilot Mode worker's report goes back unchecked, so it never runs below medium.
+    // The effort judged for this worker's own task stands, at any level. With no judged effort it runs at medium or more.
     const judged = S.agents.get(e.agentId)
     const effort = takesEffort(e.model) ? pinnedEffort() ?? (judged?.judged && judged.effort ? judged.effort : helperEffort(undefined, typeof e.effort === 'string' ? e.effort : undefined)) : e.effort
     const res = yield* next({ ...e, ...(effort !== undefined ? { effort } : {}) })
@@ -2243,7 +2248,7 @@ export async function v4AgentSpawn($: EngineInterface, e: any, next: any) {
   }
   // A Fable subagent the model asked for counts as this task's one. Then the mod's own Fable route (lib/fable.ts).
   if (S.fableAllowed && e.model && isFable(e.model)) S.fableTask = S.envelope?.taskId ?? null
-  const fb = fableSpawn({ allowed: S.fableAllowed, last: S.lastAuto, taskId: S.envelope?.taskId, usedTask: S.fableTask, type: e.subagentType, explicitModel: e.model, workflow: !!e.workflow, prompt: String(e.prompt ?? '') })
+  const fb = fableSpawn({ allowed: S.fableAllowed, last: S.lastAuto, taskId: S.envelope?.taskId, usedTask: S.fableTask, type: e.subagentType, explicitModel: e.model, workflow: !!e.workflow, prompt: String(e.prompt ?? ''), risk: S.envelope?.risk.effective })
   if (fb) {
     S.fableTask = S.envelope!.taskId // before the await: parallel spawns must not each take it
     const res = await next({ ...e, model: 'fable' })
@@ -2266,7 +2271,7 @@ export async function v4AgentSpawn($: EngineInterface, e: any, next: any) {
   if (sr && !WORKERS[e.subagentType]) {
     // Policy auto: the subagent's own task is judged for its own model (upstream helpers); the thresholds stay legacy's.
     const hp = S.policy === 'auto' ? await helperPick($, e, sr.model === 'haiku' ? 'claude-haiku-5-5' : 'claude-sonnet-5-5') : null
-    const effort = subagentEffort(sr.effort, hp?.effort)
+    const effort = subagentEffort(sr.effort, hp)
     const res = await next({ ...e, model: sr.model })
     if (res?.agentId) S.agents.set(res.agentId, { type: e.subagentType, effort, routed: true, judged: !!hp })
     noteAgent(res, e, sr.model, true, effort)

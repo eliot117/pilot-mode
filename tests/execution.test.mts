@@ -19,9 +19,9 @@ test('v6 Haiku start: T0, or T1 with no risk and no complex work', () => {
   assert.equal(v6HaikuStart('T2', 'trivial', 'none'), false)
 })
 
-test('v6 Sonnet effort floor: high under v6a; medium under v6b unless the work is complex, T3 or critical', () => {
+test('v6 Sonnet effort floor: high under v6a; none under v6b unless the work is complex, T3 or critical', () => {
   assert.equal(v6SonnetFloor('v6a', 'T2', 'standard', 'none'), 'high')
-  assert.equal(v6SonnetFloor('v6b', 'T2', 'standard', 'elevated'), 'medium')
+  assert.equal(v6SonnetFloor('v6b', 'T2', 'standard', 'elevated'), 'low')
   assert.equal(v6SonnetFloor('v6b', 'T2', 'complex', 'none'), 'high')
   assert.equal(v6SonnetFloor('v6b', 'T3', 'standard', 'none'), 'high')
   assert.equal(v6SonnetFloor('v6b', 'T2', 'standard', 'critical'), 'high')

@@ -11,10 +11,12 @@ const last = { need: { model: 'fable', effort: 'medium' as const }, taskId: 't1'
 const base = { allowed: true, last, taskId: 't1', usedTask: null, type: 'general-purpose', prompt: 'fix the deadlock' }
 
 describe('fableSpawn', () => {
-  test('moves a working subagent to Fable, never below high effort', () => {
-    expect(fableSpawn(base)).toEqual({ effort: 'high' })
-    expect(fableSpawn({ ...base, last: { need: { model: 'fable', effort: 'max' }, taskId: 't1' } })).toEqual({ effort: 'max' })
-    expect(fableSpawn({ ...base, type: 'pilot-mode:architect' })).toEqual({ effort: 'high' })
+  test('moves a working subagent to Fable at the effort judged for the task', () => {
+    expect(fableSpawn(base)).toEqual({ effort: 'medium' })
+    for (const effort of ['low', 'medium', 'high', 'xhigh', 'max'] as const) expect(fableSpawn({ ...base, last: { need: { model: 'fable', effort }, taskId: 't1' } })).toEqual({ effort })
+    // Critical work starts at high.
+    expect(fableSpawn({ ...base, risk: 'critical', last: { need: { model: 'fable', effort: 'low' }, taskId: 't1' } })).toEqual({ effort: 'high' })
+    expect(fableSpawn({ ...base, type: 'pilot-mode:architect' })).toEqual({ effort: 'medium' })
   })
   test('stays out of it when it may not or need not', () => {
     for (const change of [

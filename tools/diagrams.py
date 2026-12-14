@@ -198,7 +198,7 @@ def ladder():
          f'role="img" aria-label="The Pilot Mode ladder: Haiku, Sonnet, Opus and Fable, each at low, medium, high, xhigh and max effort">',
          f'<rect width="{W}" height="{H}" rx="18" fill="#0d1020"/>',
          text(550, 42, 'Every prompt gets the cheapest route that is still adequate', 22, TITLE, 700),
-         text(550, 68, 'Four models, five efforts each. T0 to T4 mark the usual stops.', 14, SUB)]
+         text(550, 68, 'Every model can run at any of the five efforts. T0 to T4 are names for common pairs, not limits.', 14, SUB)]
     efforts = ['low', 'medium', 'high', 'xhigh', 'max']
     cols = [
         ('Haiku', HAIKU, 'quick and mechanical', '$0.10 / $0.50', 170, {'low': ('T0', '"yes", a quick fact')}),
@@ -219,10 +219,8 @@ def ladder():
             # low sits at the bottom, max at the top: effort climbs
             y = bottom - 14 - (j + 1) * 54
             stop = stops.get(effort)
-            fill = colour if stop else '#0f1326'
-            opacity = 0.22 if stop else 1
-            o.append(f'<rect x="{x + 14}" y="{y}" width="{w - 28}" height="46" rx="23" fill="{fill}" fill-opacity="{opacity}" '
-                     f'stroke="{colour}" stroke-opacity="{1 if stop else 0.45}" stroke-width="{2 if stop else 1.3}"/>')
+            o.append(f'<rect x="{x + 14}" y="{y}" width="{w - 28}" height="46" rx="23" fill="{colour}" fill-opacity="0.2" '
+                     f'stroke="{colour}" stroke-width="1.8"/>')
             if stop:
                 o.append(f'<circle cx="{x + 39}" cy="{y + 23}" r="17" fill="{colour}"/>')
                 o.append(text(x + 39, y + 28, stop[0], 13, '#0d1020', 800))

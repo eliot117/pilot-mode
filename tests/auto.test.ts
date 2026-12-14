@@ -535,25 +535,46 @@ describe('Commands and descriptions', () => {
   })
 })
 
-describe('Helpers get their own effort (upstream helpers, medium floor)', () => {
+describe('Helpers get their own effort, at any of the five levels', () => {
   test('an Explore subagent of an xhigh session runs Haiku at its own verdict, never the parent effort', async ($, on) => {
     const h = harness(on, auto({ judge: hard, effortJudge: (p: string) => (p.includes('subagent, not a message from the person') ? perModel({ haiku: ['haiku', 'low'] })(p) : perModel({ opus: ['opus', 'xhigh'], sonnet: ['opus', 'xhigh'] })(p)) }))
     await h.submit($, 'fix the intermittent deadlock in the flush path')
     await h.step($)
     const res: any = await $.agent.spawn({ subagentType: 'Explore', prompt: 'find where the flush timer is set', description: 'find timer', parentModel: 'claude-opus-5-5', fork: false, background: false, tool_use_id: 'x', provider: { plugin: 'engine', tier: 'core' } })
     await h.step($, 'claude-haiku-5-5', res.agentId)
-    expect(h.steps.at(-1)).toMatchObject({ model: 'claude-haiku-5-5', effort: 'medium' }) // low lifted to the helper floor
+    expect(h.steps.at(-1)).toMatchObject({ model: 'claude-haiku-5-5', effort: 'low' }) // the judge's pick stands: no medium floor
     expect(records(h.writes).some((x) => x.kind === 'model-call' && x.purpose === 'effortless-helper')).toBe(true)
   })
 
-  test('a general-purpose subagent of an Opus session runs Sonnet at the stronger of the helper verdict and the policy', async ($, on) => {
+  test('a general-purpose subagent of an Opus session runs Sonnet at its own verdict, even when that is below the policy effort', async ($, on) => {
     const h = harness(on, auto({ judge: hard, effortJudge: (p: string) => (p.includes('subagent, not a message from the person') ? perModel({ sonnet: ['sonnet', 'high'] })(p) : perModel({ opus: ['opus', 'xhigh'], sonnet: ['opus', 'xhigh'] })(p)) }))
     await h.submit($, 'fix the intermittent deadlock in the flush path')
     await h.step($)
     const res: any = await $.agent.spawn({ subagentType: 'general-purpose', prompt: 'write a regression test for the deadlock', description: 'test', parentModel: 'claude-opus-5-5', fork: false, background: false, tool_use_id: 'y', provider: { plugin: 'engine', tier: 'core' } })
     await h.step($, 'claude-sonnet-5-5', res.agentId)
-    expect(h.steps.at(-1)).toMatchObject({ model: 'claude-sonnet-5-5', effort: 'xhigh' })
+    expect(h.steps.at(-1)).toMatchObject({ model: 'claude-sonnet-5-5', effort: 'high' })
   })
+
+  test('a subagent of critical work starts at high, whatever the judge picks', async ($, on) => {
+    const h = harness(on, auto({ judge: hard, effortJudge: (p: string) => (p.includes('subagent, not a message from the person') ? perModel({ sonnet: ['sonnet', 'low'] })(p) : perModel({ opus: ['opus', 'xhigh'], sonnet: ['opus', 'xhigh'] })(p)) }))
+    await h.submit($, 'fix the intermittent deadlock in the flush path')
+    await h.step($)
+    const res: any = await $.agent.spawn({ subagentType: 'general-purpose', prompt: 'write a regression test for the deadlock', description: 'test', parentModel: 'claude-opus-5-5', fork: false, background: false, tool_use_id: 'z', provider: { plugin: 'engine', tier: 'core' } })
+    await h.step($, 'claude-sonnet-5-5', res.agentId)
+    expect(h.steps.at(-1)).toMatchObject({ model: 'claude-sonnet-5-5', effort: 'high' })
+  })
+
+  for (const effort of ['low', 'medium', 'high', 'xhigh', 'max'] as const) {
+    test(`both the main chat and a subagent can run at ${effort}, under the shipped strategy`, async ($, on) => {
+      const h = harness(on, auto({ routing: false, config: { opusStart: 'evidence', strategy: 'v6c' }, judge: judge({ tier: 'T1' }), effortJudge: perModel({ haiku: ['haiku', effort], sonnet: ['sonnet', effort], opus: ['opus', effort] }) }))
+      await h.submit($, 'tidy the wording of the importer notes')
+      await h.step($)
+      expect(h.steps.at(-1)).toMatchObject({ effort })
+      const res: any = await $.agent.spawn({ subagentType: 'Explore', prompt: 'find the importer notes', description: 'find', parentModel: 'claude-opus-5-5', fork: false, background: false, tool_use_id: 'e', provider: { plugin: 'engine', tier: 'core' } })
+      await h.step($, 'claude-haiku-5-5', res.agentId)
+      expect(h.steps.at(-1)).toMatchObject({ model: 'claude-haiku-5-5', effort })
+    })
+  }
 })
 
 describe('Stability, availability and rollback', () => {

@@ -395,7 +395,7 @@ test('haiku first is off by default: T3 work starts on Sonnet, T0-T2 keeps the r
   assert.deepEqual([best.family, best.effort], ['sonnet', 'high'])
 })
 
-test('v6 start routes: v6a puts bounded work on Haiku and the rest on Sonnet high; v6b lets standard work run at medium', () => {
+test('v6 start routes: v6a puts bounded work on Haiku and the rest on Sonnet high; v6b lets standard work run at the judged effort', () => {
   const pick = (start, tier, complexity, consequence = 'none') => {
     const b = optimizeAuto(base({ verdicts: { sonnet: v('sonnet', 'medium'), haiku: v('haiku', 'medium'), opus: v('opus', 'medium') }, hm: hmOf(tier, complexity), consequence, reachHaiku: true, opusOnEvidence: true, start })).best
     return `${b.family}/${b.effort}`

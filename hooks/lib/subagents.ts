@@ -23,17 +23,17 @@ export function readOnlyTask(prompt: string): boolean {
   return prompt.split(CLAUSES).map((c) => c.trim()).filter(Boolean).every((c) => READS.test(c))
 }
 
-// subagentEffort: the policy is a floor under the helper judge's pick. A failed judge gives the helper
-// floor, so the policy effort stands.
-export function subagentEffort(policy: Effort, helper?: Effort | null): Effort {
-  return helper ? maxEffort(policy, helper) : policy
+// subagentEffort: the helper judge's pick for the subagent's own task stands, at any of the five levels. With no pick
+// (no judge, or a failed call) the policy effort stands.
+export function subagentEffort(policy: Effort, pick?: { effort: Effort; failed?: boolean } | null): Effort {
+  return pick && !pick.failed ? pick.effort : policy
 }
 
 export function subagentRoute(i: { type: string; explicitModel?: string; parentFamily: Family | null; demand: Demand | null; risk?: Risk; prompt?: string }): SubagentRoute | null {
   if (i.explicitModel) return null
   if (i.type === 'Explore') return { model: 'haiku', effort: 'medium', why: 'read-only search: Haiku' }
   // Diagnosis decides correctness, so risky work does not leave it to Haiku.
-  if (i.type === 'pilot-mode:diagnoser') return !i.risk || i.risk === 'none' ? null : { model: 'sonnet', effort: 'medium', why: `diagnosis on ${i.risk} work: Sonnet` }
+  if (i.type === 'pilot-mode:diagnoser') return !i.risk || i.risk === 'none' ? null : { model: 'sonnet', effort: i.risk === 'critical' ? 'high' : 'medium', why: `diagnosis on ${i.risk} work: Sonnet` }
   if (i.type !== 'general-purpose') return null
   const d = i.demand
   // The subagent's share of a hard task can still be hard: effort follows the task's demand.

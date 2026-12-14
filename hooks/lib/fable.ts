@@ -1,7 +1,7 @@
 // The Fable route. Fable costs twice Opus, so it is off until the person allows it for a chat with
 // `/pilot-mode fable on`. Even then it is only ever a subagent's model: the main chat's model is never set here.
 // "Needed" is the routing judge's own Fable verdict on the current task (policy auto). Pure: no `$`, no state.
-import type { Effort } from './types.ts'
+import type { Effort, Risk } from './types.ts'
 import { maxEffort } from './effort.ts'
 import { readOnlyTask } from './subagents.ts'
 
@@ -21,12 +21,14 @@ export function fableNeeded(last: { need: { model: string } | null; taskId: stri
 // workflow picks its own, read-only work does not need it, and one task gets one Fable subagent from the mod.
 export function fableSpawn(i: {
   allowed: boolean; last: { need: { model: string; effort: Effort } | null; taskId: string } | null; taskId: string | undefined
-  usedTask: string | null; type: string; explicitModel?: string; workflow?: boolean; prompt: string
+  usedTask: string | null; type: string; explicitModel?: string; workflow?: boolean; prompt: string; risk?: Risk
 }): { effort: Effort } | null {
   if (!i.allowed || !fableNeeded(i.last, i.taskId) || i.usedTask === i.taskId) return null
   if (i.explicitModel || i.workflow || !FABLE_AGENTS.includes(i.type)) return null
   if (i.type === 'general-purpose' && readOnlyTask(i.prompt)) return null
-  return { effort: maxEffort('high', i.last!.need!.effort) }
+  // The judge's own effort for the task, any of the five. Critical work starts at high.
+  const judged = i.last!.need!.effort
+  return { effort: i.risk === 'critical' ? maxEffort('high', judged) : judged }
 }
 
 // fableReply: what `/pilot-mode fable [on|off|status]` says, and the new setting when the word changes it.

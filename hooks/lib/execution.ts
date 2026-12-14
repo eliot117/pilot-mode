@@ -44,10 +44,10 @@ export function v6HaikuStart(tier: string | undefined, complexity: string | unde
 }
 
 // v6SonnetFloor: the lowest effort Sonnet starts at. v6a always high, the effort fixed Sonnet high passed 30 of 30 at.
-// v6b takes the judged effort down to medium on well-specified work, and high on complex, T3+ or critical work.
+// v6b takes the judged effort at any level on well-specified work, and at least high on complex, T3+ or critical work.
 export function v6SonnetFloor(start: 'v6a' | 'v6b', tier: string | undefined, complexity: string | undefined, consequence: Risk | undefined): Effort {
   if (start === 'v6a') return 'high'
-  return complexity === 'complex' || tier === 'T3' || tier === 'T4' || consequence === 'critical' ? 'high' : 'medium'
+  return complexity === 'complex' || tier === 'T3' || tier === 'T4' || consequence === 'critical' ? 'high' : 'low'
 }
 
 // ---------- prices ----------
