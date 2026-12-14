@@ -84,7 +84,7 @@ def label(x, y, s, colour=SUB, size=12.5):
 
 
 def flow():
-    W, H = 1200, 1380
+    W, H = 1200, 1480
     o = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" font-family="{FONT}" '
          'role="img" aria-label="How Pilot Mode works">', markers(), f'<rect width="{W}" height="{H}" rx="18" fill="{BG}"/>']
     o.append(text(600, 42, 'How Pilot Mode works', 24, TITLE, 700))
@@ -107,62 +107,65 @@ def flow():
     o.append(pill(900, 592, 290, 66, OPUS, [T('Another agent', 18), S('a subagent or a nested session')], fill='#1c1838'))
 
     # ---- left: effort in the chat
-    o.append(path('M300 626 L 300 662', CHAT, 'b'))
-    o.append(text(300, 682, 'the Haiku effort judge picks one of five, fresh for each task', 13, SUB))
-    pts = [('low', 80, 728), ('medium', 188, 752), ('high', 300, 762), ('xhigh', 412, 752), ('max', 520, 728)]
-    o.append(path('M80 728 C 170 780, 430 780, 520 728', CHAT, 'b', head=None, kind='dot'))
+    o.append(path('M300 626 L 300 762', CHAT, 'b'))
+    o.append(text(300, 782, 'the Haiku effort judge picks one of five, fresh for each task', 13, SUB))
+    pts = [('low', 80, 828), ('medium', 188, 852), ('high', 300, 862), ('xhigh', 412, 852), ('max', 520, 828)]
+    o.append(path('M80 828 C 170 880, 430 880, 520 828', CHAT, 'b', head=None, kind='dot'))
     for name, x, y in pts:
         o.append(circle(x, y, 37, CHAT, [T(name, 14)]))
-    o.append(path('M300 800 L 300 818', CHAT, 'b'))
-    o.append(pill(300, 846, 250, 50, CHAT, [T('This prompt’s effort', 15)], fill='#161c38'))
-    o.append(oval(150, 944, 118, 46, CODE, [T('Minimums', 14), S('hard or risky work'), S('starts at high')]))
-    o.append(oval(450, 944, 118, 46, CHAT, [T('Your /effort', 14), S('wins, for one task')]))
-    o.append(oval(150, 1048, 118, 46, FABLE, [T('A check fails', 14), S('one step up,'), S('no further than high')]))
-    o.append(oval(450, 1048, 118, 46, GOOD, [T('Follow-up', 14), S('“yes”, “go”: keeps'), S('the running effort')]))
-    for d, c, k in (('M150 898 C 154 882, 164 866, 180 860', CODE, 'a'), ('M450 898 C 446 882, 436 866, 420 860', CHAT, 'b'),
-                    ('M230 1014 C 282 970, 280 920, 280 876', FABLE, 'p'), ('M370 1014 C 318 970, 320 920, 320 876', GOOD, 'g')):
+    o.append(path('M300 900 L 300 918', CHAT, 'b'))
+    o.append(pill(300, 946, 250, 50, CHAT, [T('This prompt’s effort', 15)], fill='#161c38'))
+    o.append(oval(150, 1044, 118, 46, CODE, [T('Minimums', 14), S('hard or risky work'), S('starts at high')]))
+    o.append(oval(450, 1044, 118, 46, CHAT, [T('Your /effort', 14), S('wins, for one task')]))
+    o.append(oval(150, 1148, 118, 46, FABLE, [T('A check fails', 14), S('one step up,'), S('no further than high')]))
+    o.append(oval(450, 1148, 118, 46, GOOD, [T('Follow-up', 14), S('“yes”, “go”: keeps'), S('the running effort')]))
+    for d, c, k in (('M150 998 C 154 982, 164 966, 180 960', CODE, 'a'), ('M450 998 C 446 982, 436 966, 420 960', CHAT, 'b'),
+                    ('M230 1114 C 282 1070, 280 1020, 280 976', FABLE, 'p'), ('M370 1114 C 318 1070, 320 1020, 320 976', GOOD, 'g')):
         o.append(path(d, c, k, head='open', kind='dash'))
-    # ---- right: another agent gets a model first, mirroring the effort side
-    o.append(path('M900 626 L 900 662', OPUS, 'v'))
-    o.append(text(900, 682, 'it gets a starting model, and a Haiku judge can move it', 13, SUB))
-    o.append(path('M680 728 C 770 780, 1030 780, 1120 728', OPUS, 'v', head=None, kind='dot'))
-    for name, colour, x, y in (('Haiku', HAIKU, 680, 728), ('Sonnet', SONNET, 827, 758), ('Opus', OPUS, 973, 758)):
+    # ---- right: another agent: which kind, then a model, mirroring the effort side
+    for x, lean, name, note in ((790, 850, 'Subagent', 'one job, reports back'), (1010, 950, 'Nested session', 'its own chat')):
+        o.append(path(f'M{lean} 626 C {lean} 648, {x} 645, {x} 668', OPUS, 'v'))
+        o.append(pill(x, 696, 190, 52, OPUS, [T(name, 15), S(note)], fill='#1c1838'))
+        o.append(path(f'M{x} 723 C {x} 748, 900 738, 900 762', OPUS, 'v'))
+    o.append(text(900, 782, 'it gets a starting model, and a Haiku judge can move it', 13, SUB))
+    o.append(path('M680 828 C 770 880, 1030 880, 1120 828', OPUS, 'v', head=None, kind='dot'))
+    for name, colour, x, y in (('Haiku', HAIKU, 680, 828), ('Sonnet', SONNET, 827, 858), ('Opus', OPUS, 973, 858)):
         o.append(circle(x, y, 37, colour, [T(name, 14)]))
-    o.append(circle(1120, 728, 37, FABLE, [T('Fable', 14), S('if allowed', 10.5)], dash=True))
-    o.append(path('M900 776 L 900 818', OPUS, 'v'))
-    o.append(pill(900, 846, 250, 50, OPUS, [T('This agent’s model', 15)], fill='#1c1838'))
-    for y, s in ((916, 'Subagent: its kind sets the start. The judge reads general-purpose tasks only.'),
-                 (944, 'Nested session: never above your chat’s model, effort up to your chat’s.'),
-                 (972, 'A model the call names stays.'),
-                 (1000, 'Fable: a subagent only, after /pilot-mode fable on.')):
+    o.append(circle(1120, 828, 37, FABLE, [T('Fable', 14), S('if allowed', 10.5)], dash=True))
+    o.append(path('M900 876 L 900 918', OPUS, 'v'))
+    o.append(pill(900, 946, 250, 50, OPUS, [T('This agent’s model', 15)], fill='#1c1838'))
+    for y, s in ((1016, 'Subagent: its kind sets the start. The judge reads general-purpose tasks only.'),
+                 (1044, 'Nested session: never above your chat’s model, effort up to your chat’s.'),
+                 (1072, 'A model the call names stays.'),
+                 (1100, 'Fable: a subagent only, after /pilot-mode fable on.')):
         o.append(text(900, y, s, 12.5, SUB))
     # then the same effort route as the chat
-    o.append(path('M775 846 C 660 846, 600 810, 600 720 C 600 640, 570 592, 449 592', OPUS, 'v'))
+    o.append(path('M775 946 C 660 946, 600 910, 600 820 L 600 720 C 600 640, 570 592, 449 592', OPUS, 'v'))
     o.append(label(600, 648, 'then effort, same as your chat’s', OPUS))
 
     # ---- one finish for both
-    o.append(path('M300 873 L 300 1060 C 300 1150, 400 1190, 515 1190', CHAT, 'b', width=3))
-    o.append(circle(600, 1190, 76, CHAT, [T('It runs', 17), S('your chat or the agent,'), S('at that effort')], ring=True))
-    o.append(text(880, 1194, 'an agent’s results come back to your chat', 13, SUB))
-    # next prompt loops back
-    o.append(path('M600 1273 C 600 1315, 540 1322, 450 1322 L 260 1322 C 90 1322, 14 1220, 14 1000 L 14 300 '
-                  'C 14 150, 200 92, 478 92', LINE, 'n', head='dia', kind='dot'))
-    o.append(text(360, 1310, 'next prompt', 12.5, SUB))
+    o.append(path('M300 973 L 300 1160 C 300 1250, 400 1290, 515 1290', CHAT, 'b', width=3))
+    o.append(circle(600, 1290, 76, CHAT, [T('It runs', 17), S('your chat or the agent,'), S('at that effort')], ring=True))
+    o.append(text(880, 1294, 'an agent’s results come back to your chat', 13, SUB))
+    # next prompt loops back, up the right side
+    o.append(path('M600 1373 C 600 1415, 660 1422, 750 1422 L 940 1422 C 1110 1422, 1186 1320, 1186 1100 L 1186 300 '
+                  'C 1186 150, 1000 92, 722 92', LINE, 'n', head='dia', kind='dot'))
+    o.append(text(840, 1410, 'next prompt', 12.5, SUB))
 
-    o.append(text(600, 1358, 'Solid: the main flow.  Dot end: work handed out.  Dashed: what can change the effort.  Dotted: the next prompt.', 13, SUB))
+    o.append(text(600, 1458, 'Solid: the main flow.  Dot end: work handed out.  Dashed: what can change the effort.  Dotted: the next prompt.', 13, SUB))
     return ''.join(o) + '</svg>\n'
 
 
 def ladder():
     W, H = 1100, 564
     o = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" font-family="{FONT}" '
-         f'role="img" aria-label="The Pilot Mode ladder: Haiku, Sonnet, Opus and Fable, each at low, medium, high, xhigh and max effort">',
+         f'role="img" aria-label="The Pilot Mode ladder: Haiku at low, medium and high effort; Sonnet, Opus and Fable from low to max">',
          f'<rect width="{W}" height="{H}" rx="18" fill="#0d1020"/>',
          text(550, 42, 'Every prompt gets the lightest route that still does the job', 22, TITLE, 700),
-         text(550, 68, 'Every model can run at any of five efforts, from low to max.', 14, SUB)]
+         text(550, 68, 'The taller the column, the stronger the model. Each box is an effort level.', 14, SUB)]
     efforts = ['low', 'medium', 'high', 'xhigh', 'max']
     cols = [
-        ('Haiku', HAIKU, 'quick and mechanical', 172),
+        ('Haiku', HAIKU, 'quick and mechanical', 276),
         ('Sonnet', SONNET, 'everyday engineering', 154),
         ('Opus', OPUS, 'hard or high-stakes', 136),
         ('Fable', FABLE, 'research-level, long horizon', 118),
@@ -175,7 +178,7 @@ def ladder():
         o.append(f'<circle cx="{x + w / 2}" cy="{top}" r="34" fill="#0d1020" stroke="{colour}" stroke-width="2.5"{dash}/>')
         o.append(text(x + w / 2, top + 5, name, 15, colour, 700))
         o.append(text(x + w / 2, top + 58, what, 13.5, '#c3c9ee'))
-        for j, effort in enumerate(efforts):
+        for j, effort in enumerate(efforts[:3] if name == 'Haiku' else efforts):
             # low sits at the bottom, max at the top: effort climbs
             y = bottom - 14 - (j + 1) * 52
             o.append(f'<rect x="{x + 14}" y="{y}" width="{w - 28}" height="44" rx="22" fill="{colour}" fill-opacity="0.2" '

@@ -4,6 +4,9 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Changed
+- Diagrams: the ladder shows Haiku up to high. The process diagram has a Subagent and a Nested session box before the model pick, and the "next prompt" loop runs up the right side.
+
 ## [0.18.0] - 2026-12-14
 
 ### Changed

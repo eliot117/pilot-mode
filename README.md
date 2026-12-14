@@ -170,7 +170,7 @@ To change this, put a `config.json` in the plugin data directory (see Settings),
 Every prompt takes the cheapest route that is still adequate. Code sets a floor for risky work, and the judge never lowers it. In your chat it sets only the effort: your model stays. A subagent's model comes from its kind and a separate Haiku judge.
 
 <p align="center">
-  <img src="docs/readme/ladder.svg" alt="The ladder: Haiku, Sonnet, Opus and Fable, each at low, medium, high, xhigh and max effort. Every model can run at any of the five. Your chat keeps its own model. Fable is off until you allow it." width="100%">
+  <img src="docs/readme/ladder.svg" alt="The ladder: Haiku at low, medium and high effort; Sonnet, Opus and Fable at low, medium, high, xhigh and max. Your chat keeps its own model. Fable is off until you allow it." width="100%">
 </p>
 
 **Nested sessions.** When the judge reads a prompt as its own long strand of work, Pilot Mode asks the chat to start a nested session for it (the desktop app's `start_session`). It picks a model from the brief first (your chat's, or a cheaper one), then an effort, and names both on the call. Both stay at or below your chat's. Set `"nestedSessions": false` in `config.json` to turn this off.
