@@ -13,7 +13,7 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 - With `/pilot-mode off` picks behave as usual and stay.
 
 - README screenshots retaken from a real terminal session of this version.
-- New flow diagram and redrawn effort ladder that show the chat model never changes.
+- New detailed flow diagram; the old workflow loop image is removed.
 - CI validates and tests the mod on every push and pull request.
 
 ### Removed
