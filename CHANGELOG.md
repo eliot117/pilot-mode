@@ -4,6 +4,15 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-12-14
+
+### Added
+- Helper lines. When this chat starts a subagent or a nested session, the bar lists it on its own line, behind an agent icon: full name, model, effort and total tokens. The lines sit under the 5-hour usage bar and above this chat's own model and effort, with a divider between them. The rows of model use per task moved under that divider too. The model and effort follow the helper's latest request, so a change during its run shows. A nested session reads "tokens n/a", because this chat cannot see another session's usage. With more than 8 helpers, the newest 8 are drawn.
+
+### Changed
+- The ladder diagram no longer shows prices. Its T0 to T4 labels now show what a tier does: the lowest effort a task can run at on each chat model. They showed fixed model and effort pairs, which the shipped router does not use.
+- The "how it works" diagram links the effort of a subagent or nested session to the effort change route, in place of its own "any of five" step.
+
 ## [0.16.0] - 2026-12-14
 
 ### Added

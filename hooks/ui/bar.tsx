@@ -6,7 +6,7 @@
 import type { Alert, View } from '../../types/index.d.ts'
 import type { Tokens } from './tokens.ts'
 import type { EngineInterface } from 'claude-code'
-import { barSegments, historyLines, type Metric, type Segment } from './view.ts'
+import { barSegments, helperLines, historyLines, type Metric, type Segment } from './view.ts'
 import { toggleRouting } from './switch.ts'
 
 export interface Ctx { els: any; t: Tokens; now: number; surface: string; term: boolean; cols: number }
@@ -76,6 +76,20 @@ export function drawHistory(c: Ctx, v: View) {
   return (
     <Box key="hm-history-panel" flexDirection="column" paddingX={1}>
       {historyLines(v.router.lastRun).map((l, i) => <Text key={`hist-${i}`} color={c.t.text} wrap="truncate">{l}</Text>)}
+    </Box>
+  )
+}
+
+// The helpers (subagents and nested sessions), one line each in the session line's own style, then a divider that
+// sets them apart from this session's own rows and line, which all sit under it. Nothing is drawn when there are none.
+export function drawHelpers(c: Ctx, v: View) {
+  const { Box, Text } = c.els
+  const lines = helperLines(v)
+  if (!lines.length) return null
+  return (
+    <Box key="hm-helpers" flexDirection="column" paddingX={1}>
+      {lines.map((l, i) => <Text key={`helper-${i}`} color={c.t.text} wrap="truncate">{l}</Text>)}
+      <Text key="helper-divider" color={c.t.dim} wrap="truncate">{'─'.repeat(Math.max(24, c.cols - 4))}</Text>
     </Box>
   )
 }

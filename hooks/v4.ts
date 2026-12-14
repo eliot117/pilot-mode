@@ -1442,10 +1442,32 @@ export async function v4SessionStart($: EngineInterface, e: any, next: any) {
   const model = tp?.moved ? tp.model : parent
   const hp = e.effort ? null : await helperPick($, task, model ? `claude-${model}-5-5` : chatModel)
   const add = sessionArgs(e, { model, parent, effort: hp?.effort ?? null, chatEffort: S.current?.effort ?? null })
-  if (!add.model && !add.effort) return next(e)
+  if (!add.model && !add.effort) return noteSession($, e, await next(e), chatModel, S.current?.effort ?? null)
   $.ui.toast(`Pilot Mode: nested session on ${add.model ? model : 'the chat model'}${add.effort ? ` at ${add.effort}` : ''}.`)
   S.records.push({ v: 1, kind: 'spawn', at: await now($), sessionId: S.sessionId, taskId: S.envelope?.taskId ?? 'none', type: 'nested-session', to: model ?? null, effort: add.effort, why: hp?.why ?? tp?.why ?? 'nested session' })
-  return next({ ...e, ...add })
+  const sent = { ...e, ...add }
+  return noteSession($, sent, await next(sent), chatModel, S.current?.effort ?? null)
+}
+
+// noteSession lists a nested session in the bar with the model and effort it was started with. It runs as its own
+// session, so its token use is not visible from here. A proposal card or a declined offer starts nothing: only a result
+// that names the new session's id is listed, and that id keeps two sessions with one title apart. The session has already
+// started here, so nothing may throw: the handler's catch would call the tool again and start a second one.
+async function noteSession($: EngineInterface, e: any, res: any, chatModel: string | null | undefined, chatEffort: Effort | null) {
+  if (!res || res.deny || res.isError) return res
+  try {
+    const started = /session_id: ([\w-]+)/.exec(`${res.text ?? ''} ${JSON.stringify(res.result ?? '')}`)
+    if (!started) return res
+    const title = String(e.title ?? '').trim() || 'nested session'
+    const id = `session:${started[1]}`
+    U.agents.set(id, {
+      id, type: 'nested session', model: e.model ?? chatModel ?? null, effort: e.effort ?? chatEffort, routed: true, explicit: false,
+      status: 'done', result: null, workflow: null, label: title.slice(0, 60), usd: null, startedAt: Date.now(), tokens: null, task: S.envelope?.taskId ?? null,
+    })
+    if (U.agents.size > MAX_UI_AGENTS) U.agents.delete(U.agents.keys().next().value as string)
+    await publish($)
+  } catch { /* the line is only a display */ }
+  return res
 }
 
 // tierPick: the Subagent Model Selector step for a built-in general-purpose subagent with no model chosen. Starts
@@ -3273,7 +3295,8 @@ function noteLedger(model: string, u: TokenUsage, usd: number, agentId?: string,
   }
   noteLastRun(model, u, agentId, turnId, at ?? Date.now(), effort ?? null)
   const a = agentId !== undefined ? U.agents.get(agentId) : undefined
-  if (a) U.agents.set(agentId!, { ...a, model, usd: round6((a.usd ?? 0) + usd) })
+  // The bar's helper line shows what this request actually ran on, so a change of effort mid-run shows at once.
+  if (a) U.agents.set(agentId!, { ...a, model, usd: round6((a.usd ?? 0) + usd), tokens: (a.tokens ?? 0) + tok, effort: (effort as Effort | null | undefined) ?? null })
 }
 const MAX_UI_AGENTS = 40
 function noteAgent(res: any, e: any, model: string | undefined, routed: boolean, effort?: Effort) {
@@ -3281,7 +3304,7 @@ function noteAgent(res: any, e: any, model: string | undefined, routed: boolean,
   U.agents.set(res.agentId, {
     id: res.agentId, type: String(e.subagentType ?? 'agent'), model: model ?? e.model ?? null, effort: effort ?? null, routed, explicit: !!e.model,
     status: 'running', result: null, workflow: e.workflow?.runId ? { runId: String(e.workflow.runId), index: Number(e.workflow.agentIndex) || 0 } : null,
-    label: typeof e.description === 'string' ? e.description.slice(0, 60) : null, usd: null, startedAt: Date.now(),
+    label: typeof e.description === 'string' ? e.description.slice(0, 60) : null, usd: null, startedAt: Date.now(), tokens: 0, task: S.envelope?.taskId ?? null,
   })
   if (U.agents.size > MAX_UI_AGENTS) U.agents.delete(U.agents.keys().next().value as string)
 }
@@ -3359,7 +3382,7 @@ export function v4Snapshot(sessionModel: string | null, now: number): RouterSnap
     lastCheck: S.lastCheck, ttlMs: S.ttl,
     consult: S.consultLog.length ? { episode: S.consultLog.at(-1)!.episode, state: (S.consultLog.at(-1)!.outcome ?? 'open') as NonNullable<RouterSnap['consult']>['state'] } : null,
     warm: Object.fromEntries(Object.entries(S.warm).map(([f, w]) => [f, { until: w!.until, effort: w!.effort }])),
-    candidates: U.candidates, agents: [...U.agents.values()], ledger: S.ledger, lastRun: U.lastRun ? { ...U.lastRun, rows: U.lastRun.rows.map((r) => ({ ...r, purposes: Object.entries(U.runPurposes[`${r.model}|${r.effort ?? ''}`] ?? {}).sort((a, b) => b[1] - a[1]).map(([k]) => k).slice(0, 3) })) } : null,
+    candidates: U.candidates, agents: [...U.agents.values()], helpers: [...U.agents.values()].filter((a) => a.status === 'running' || a.type === 'nested session' || a.task === (S.envelope?.taskId ?? null)), ledger: S.ledger, lastRun: U.lastRun ? { ...U.lastRun, rows: U.lastRun.rows.map((r) => ({ ...r, purposes: Object.entries(U.runPurposes[`${r.model}|${r.effort ?? ''}`] ?? {}).sort((a, b) => b[1] - a[1]).map(([k]) => k).slice(0, 3) })) } : null,
     savings: { baseline: S.savings.baseline, netUsd: netOf(S.savings), share: shareOf(S.savings), phase: phaseOf(S.savings), baselineUsd: S.savings.baselineUsd, actualUsd: S.savings.actualUsd, overheadUsd: S.savings.overheadUsd, rewriteUsd: S.savings.rewriteUsd, requests: S.savings.requests, rerouted: S.savings.rerouted },
   }
 }

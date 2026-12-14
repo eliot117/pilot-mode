@@ -1,4 +1,5 @@
 // Nested sessions (hooks/lib/sessions.ts): what Pilot Mode adds to a start_session call, and what it leaves alone.
+import { helperLines, MAX_HELPER_LINES } from '../hooks/ui/view.ts'
 import { describe, expect, test } from 'claude-code/testing'
 import { sessionArgs, sessionBrief } from '../hooks/lib/sessions.ts'
 import { parseJudge } from '../hooks/lib/classify.ts'
@@ -69,5 +70,42 @@ describe('start_session from an Opus chat', () => {
     await $.tool.call({ tool: 'mcp__ccd_session__start_session', title: 'importer', prompt: 'build the importer', initiation: 'user_asked' })
     expect(h.toolInputs.at(-1).effort).toBe(undefined)
     expect(h.toolInputs.at(-1).model).toBe(undefined)
+  })
+})
+
+describe('the helper lines', () => {
+  test('one line per helper under its full name, above the rows of this chat, with the effort and tokens of its latest request', async ($, on) => {
+    const answers = ['Started session "notes" (session_id: local_1, name: notes).', 'Started session "notes" (session_id: local_2, name: notes-2).', 'Proposed "later" (task_id: task_1).']
+    const h = harness(on, { tools: { mcp__ccd_session__start_session: () => ({ result: [{ type: 'text', text: answers.shift() }] }) }, policy: 'auto', routing: false, judge: judge({ tier: 'T2' }), effortJudge: () => JSON.stringify({ model: 'sonnet', effort: 'low', why: 'small' }) })
+    await h.submit($, 'tidy the importer notes')
+    await h.step($, 'claude-opus-5-5')
+    const spawned: any = await $.agent.spawn({ subagentType: 'pilot-mode:implementer', prompt: 'write it', description: 'write', model: 'sonnet' } as never)
+    await h.step($, 'claude-sonnet-5-5', spawned.agentId)
+    await $.tool.call({ tool: 'mcp__ccd_session__start_session', title: 'notes', prompt: 'list the importer notes', initiation: 'user_asked' })
+    await $.tool.call({ tool: 'mcp__ccd_session__start_session', title: 'notes', prompt: 'list the importer notes again', initiation: 'user_asked' })
+    await $.tool.call({ tool: 'mcp__ccd_session__start_session', title: 'later', prompt: 'tidy later', initiation: 'own_initiative' })
+    const ui = await $.ui.mount({ plugin: 'pilot-mode', surface: 'desktop', component: 'AbovePrompt', props: { hasSurvey: false, isWorking: false, maxRows: 14, bodyColumns: 100, scroll: { offset: 0, bodyRows: 14 }, view: {} } } as never)
+    const all = (await ui.findAll({ type: 'Text' })).map((x: any) => String(x.text))
+    const lines = all.filter((x) => x.startsWith('🤖 '))
+    const divider = all.findLastIndex((x) => /^─+$/.test(x))
+    const own = all.findIndex((x) => /^1 (Opus|Sonnet) /.test(x))
+    await ui.unmount()
+    expect(lines.length).toBe(3) // two sessions with one title are two lines; the proposal card started nothing
+    expect(lines[0]).toContain('🤖 pilot-mode:implementer · Sonnet 5.5 · ')
+    expect(lines[0]).toContain(' tok')
+    expect(lines[1]).toContain('🤖 notes · ')
+    expect(lines[1]).toContain('tokens n/a')
+    expect(lines[2]).toContain('🤖 notes · ')
+    expect(divider > all.lastIndexOf(lines[2])).toBe(true)
+    expect(own > divider).toBe(true) // this chat's model and effort rows sit under the divider
+  })
+
+  test('a wide fan-out draws the newest lines and counts the rest', () => {
+    const helpers = Array.from({ length: 11 }, (_, i) => ({ type: 'Explore', model: 'claude-haiku-5-5', effort: 'low', tokens: i * 1000, label: null }))
+    const lines = helperLines({ router: { helpers } } as never)
+    expect(lines.length).toBe(MAX_HELPER_LINES + 1)
+    expect(lines[0]).toBe('+3 earlier')
+    expect(lines[1]).toContain('· 3k tok')
+    expect(lines.at(-1)).toContain('· 10k tok')
   })
 })

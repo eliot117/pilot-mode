@@ -14,6 +14,8 @@ export type Mode = 'auto' | 'shadow' | 'off'
 export type AgentStatus = 'running' | 'done' | 'failed'
 
 export interface AgentSnap {
+  tokens?: number | null        // every token its requests used so far; null when this session cannot see them (nested session)
+  task?: string | null          // the task it was started for
   id: string
   type: string                  // the subagent type as spawned: pilot-mode:implementer, Explore, general-purpose
   model: string | null          // the model it runs on, after routing
@@ -107,6 +109,7 @@ export interface RouterSnap {
   ttlMs: number
   candidates: { route: string; eligibility: string; usd: number | null; why: string }[] // the last auto decision's, as recorded
   agents: AgentSnap[]
+  helpers?: AgentSnap[]         // the ones the bar lists: this task's, any still running, and nested sessions
   ledger: Ledger
   lastRun?: LastRunSnap | null
   savings: SavingsSnap

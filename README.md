@@ -3,7 +3,7 @@
 <p>
   <a href="https://github.com/eliot117/pilot-mode/actions/workflows/test.yml"><img alt="Test status" src="https://github.com/eliot117/pilot-mode/actions/workflows/test.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-22d3ee"></a>
-  <img alt="Version 0.14.0" src="https://img.shields.io/badge/version-0.14.0-fbbf24">
+  <img alt="Version 0.17.0" src="https://img.shields.io/badge/version-0.17.0-fbbf24">
   <img alt="Claude Code 2.1.287 or later" src="https://img.shields.io/badge/Claude%20Code-2.1.287%2B-38bdf8">
 </p>
 
@@ -167,10 +167,10 @@ To change this, put a `config.json` in the plugin data directory (see Settings),
 
 ## The ladder
 
-Every prompt takes the cheapest route that is still adequate. Code sets a floor for risky work, and the judge never lowers it. In your chat the ladder sets the effort; its model steps apply to subagents.
+Every prompt takes the cheapest route that is still adequate. Code sets a floor for risky work, and the judge never lowers it. In your chat it sets only the effort: your model stays. A subagent's model comes from its kind and a separate Haiku judge.
 
 <p align="center">
-  <img src="docs/readme/ladder.svg" alt="The ladder: Haiku, Sonnet, Opus and Fable, each at low, medium, high, xhigh and max effort. Every one of those pairs can be picked. T0 to T4 are only names for common pairs: T0 Haiku low, T1 Sonnet medium, T2 Sonnet high, T3 Opus high and T4 Opus max. Fable is off until you allow it." width="100%">
+  <img src="docs/readme/ladder.svg" alt="The ladder: Haiku, Sonnet, Opus and Fable, each at low, medium, high, xhigh and max effort. Every one of those pairs can be picked. T0 to T4 is how hard the judge rates a task, and sets the lowest effort it can run at. T0 to T2 can run at low on any model. T3 starts at high on Haiku and Sonnet, and at medium on Opus. T4 starts at medium on Haiku, and at high on Sonnet and Opus. Fable is off until you allow it." width="100%">
 </p>
 
 **Nested sessions.** When the judge reads a prompt as its own long strand of work, Pilot Mode asks the chat to start a nested session for it (the desktop app's `start_session`). It adds an effort judged from the brief, and a cheaper model when the brief allows. The app holds both at or below your chat's. Set `"nestedSessions": false` in `config.json` to turn this off.
@@ -195,6 +195,15 @@ One quiet line above the prompt, in your theme's colors. It reports what actuall
 | **Auto** | Switches routing on or off for this session. |
 | **⚙** | Settings. |
 
+**Helper lines.** When your chat starts a subagent or a nested session, each one gets a line under its full name. A divider follows, with this chat's own model and effort under it:
+
+```
+🤖 pilot-mode:implementer · Sonnet 5.5 · Medium · 48k tok
+🤖 importer · Opus 5.5 · High · tokens n/a
+```
+
+The model and effort are those of the helper's latest request. The tokens are its total so far, cache reads included. A nested session runs on its own, so its line keeps the model and effort it started with, and its tokens are not visible from here. A finished subagent leaves the list at your next task. With more than 8 helpers, the newest 8 are shown.
+
 `PILOT_MODE_UI=off` hides the bar. `/pilot-mode details` prints the same facts as text, and `/pilot-mode help` lists the commands.
 
 ## Where Pilot Mode runs
@@ -214,7 +223,7 @@ Source: [Mods overview, where mods run](https://code.claude.com/docs/en/plugins/
 ## How it works
 
 <p align="center">
-  <img src="docs/readme/flow.svg" alt="How Pilot Mode works: your prompt goes to three judges, then the route. In your chat only the effort changes, among low, medium, high, xhigh and max. Work handed to a subagent or a nested session gets its own model and effort." width="100%">
+  <img src="docs/readme/flow.svg" alt="How Pilot Mode works: your prompt goes to three judges, then the route. In your chat only the effort changes, among low, medium, high, xhigh and max. Work handed to a subagent or a nested session gets its own model, and links back to the same effort change route for its effort." width="100%">
 </p>
 
 Each prompt takes one of four paths:
