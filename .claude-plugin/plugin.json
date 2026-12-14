@@ -1,0 +1,311 @@
+{
+  "name": "pilot-mode",
+  "displayName": "Pilot Mode",
+  "description": "Pilot Mode for Claude Code sets the effort for each prompt and picks the models of its subagents. It never switches your chat's model. Risky work gets a review. No key, no server.",
+  "author": {
+    "name": "Alex Ivy",
+    "url": "https://github.com/mralexivy"
+  },
+  "version": "0.13.0",
+  "license": "MIT",
+  "homepage": "https://github.com/eliot117/pilot-mode",
+  "documentationUrl": "https://github.com/eliot117/pilot-mode#readme",
+  "supportUrl": "https://github.com/eliot117/pilot-mode/issues",
+  "privacyPolicyUrl": "https://github.com/eliot117/pilot-mode/blob/main/PRIVACY.md",
+  "repository": "https://github.com/eliot117/pilot-mode",
+  "keywords": [
+    "pilot-mode",
+    "claude-code",
+    "claude-code-plugin",
+    "claude-code-mod",
+    "model-routing",
+    "reasoning-effort",
+    "prompt-caching",
+    "context-management",
+    "agent-orchestration",
+    "code-review",
+    "developer-tools",
+    "workflow",
+    "output-style"
+  ],
+  "userConfig": {
+    "mode": {
+      "type": "string",
+      "title": "Pilot Mode: Router mode",
+      "description": "default: follow config.json (auto as shipped). auto sets the effort and routes subagents in every session; your chat's model never changes. shadow only records what it would route. off does not route. PILOT_MODE_ROUTER still wins.",
+      "default": "default",
+      "options": [
+        "default",
+        "auto",
+        "shadow",
+        "off"
+      ]
+    },
+    "policy": {
+      "type": "string",
+      "title": "Pilot Mode: Routing policy",
+      "description": "default: follow config.json. auto: the effortless judges with the joint optimizer. legacy: the earlier rules. Applies while the mode is auto. PILOT_MODE_POLICY still wins.",
+      "default": "default",
+      "options": [
+        "default",
+        "auto",
+        "legacy"
+      ]
+    },
+    "completionGate": {
+      "type": "string",
+      "title": "Pilot Mode: Completion gate",
+      "description": "default: follow config.json. report records whether the work showed its stated results. block also sends the model back, once per task, when that evidence is missing. off turns it off.",
+      "default": "default",
+      "options": [
+        "default",
+        "off",
+        "report",
+        "block"
+      ]
+    },
+    "learning": {
+      "type": "string",
+      "title": "Pilot Mode: Route learning",
+      "description": "default: follow config.json. on: a kind of task that needed rescue here starts on Opus next time. off: nothing is learned. Local to this machine and project, with no prompt text. Your chat's model never changes.",
+      "default": "default",
+      "options": [
+        "default",
+        "on",
+        "off"
+      ]
+    },
+    "delegation": {
+      "type": "string",
+      "title": "Pilot Mode: Delegated reads",
+      "description": "default: follow config.json. off: reads run as usual. shadow: records what the gate would stop. on: a full read of a large file stops once, with an outline and a cheap extract tool. Takes effect in the next session.",
+      "default": "default",
+      "options": [
+        "default",
+        "off",
+        "shadow",
+        "on"
+      ]
+    },
+    "strongStep": {
+      "type": "string",
+      "title": "Pilot Mode: Strong evidence step",
+      "description": "default: follow config.json. model: strong failure evidence moves to the stronger model (an Opus consult first). effort-first: it raises effort on the running model once per failure, unless a critical-risk floor needs the model. Your chat's model never changes.",
+      "default": "default",
+      "options": [
+        "default",
+        "model",
+        "effort-first"
+      ]
+    },
+    "consult": {
+      "type": "string",
+      "title": "Pilot Mode: Opus consult",
+      "description": "default: follow config.json. always: the first strong failure on the way to Opus asks a read-only Opus architect before the session moves. priced: it asks only when the consult, with its retries and the cache it may lose, costs less than moving the session. Your chat's model never changes.",
+      "default": "default",
+      "options": [
+        "default",
+        "always",
+        "priced"
+      ]
+    },
+    "packet": {
+      "type": "string",
+      "title": "Pilot Mode: Consult packet",
+      "description": "default: follow config.json. basic: the consult gets the goal, the criteria, the last failure and the edited files. rich: it also gets each fact's source, the person's later messages, the diff, every failing check and what was tried. fork-gated: rich, and a same-model fork fills what only the conversation holds when that costs little next to the consult.",
+      "default": "default",
+      "options": [
+        "default",
+        "basic",
+        "rich",
+        "fork-gated"
+      ]
+    },
+    "forkRung": {
+      "type": "string",
+      "title": "Pilot Mode: Fork diagnosis rung",
+      "description": "default: follow config.json. on: before the Opus consult, the main model starts a fork agent. The fork shares the conversation and its warm cache, and it diagnoses the failure without editing. A repeat after it goes on to the consult. Your chat's model never changes.",
+      "default": "default",
+      "options": [
+        "default",
+        "off",
+        "on"
+      ]
+    },
+    "strategy": {
+      "type": "string",
+      "title": "Pilot Mode: execution strategy",
+      "description": "default: follow config.json. legacy: the current routing and rescue ladder. v6a: Haiku only for T0 or bounded T1 work, else Sonnet high; recovery raises effort, and a model moves only while the context is small. v6b: v6a with Sonnet at the judged effort on standard work. v6c: v6b, and a fresh rescue builder replaces a model switch on a large context. Experimental: see bench/experiments/V6.md. Your chat's model never changes.",
+      "default": "default",
+      "options": [
+        "default",
+        "legacy",
+        "v6a",
+        "v6b",
+        "v6c"
+      ]
+    },
+    "start": {
+      "type": "string",
+      "title": "Pilot Mode: start route",
+      "description": "default: follow the strategy. legacy: the current start route. v6a: Haiku only for T0 or bounded T1 work, else Sonnet high. v6b: v6a with Sonnet at the judged effort on standard work. Your chat's model never changes.",
+      "default": "default",
+      "options": ["default", "legacy", "v6a", "v6b"]
+    },
+    "recovery": {
+      "type": "string",
+      "title": "Pilot Mode: recovery",
+      "description": "default: follow the strategy. legacy: the rescue ladder with its model switch. hold: never move a large context; a switch only while the context is small or cold. rescue: hold, plus a fresh builder on the same model, then one model up, priced against a switch. Your chat's model never changes.",
+      "default": "default",
+      "options": ["default", "legacy", "hold", "rescue"]
+    },
+    "review": {
+      "type": "string",
+      "title": "Pilot Mode: review rule",
+      "description": "default: follow the strategy. prospective: a judge's risk rating can require a review. observed: only critical risk the diff shows does.",
+      "default": "default",
+      "options": ["default", "prospective", "observed"]
+    },
+    "builder": {
+      "type": "string",
+      "title": "Pilot Mode: builder subagent from the start",
+      "description": "default: follow config.json. on: non-trivial work goes to one builder subagent at the routed model from the start. Experimental. Your chat's model never changes.",
+      "default": "default",
+      "options": [
+        "default",
+        "off",
+        "on"
+      ]
+    },
+    "haikuFirst": {
+      "type": "string",
+      "title": "Pilot Mode: Haiku first on T3 work",
+      "description": "default: follow config.json. t3: with opusStart evidence, T3 work without critical risk may start on Haiku, and failure evidence moves it up. off: Haiku takes T0 to T2 work only. Off by default: in the v4 and v5 proof runs, t3 cost more than Sonnet high. Your chat's model never changes.",
+      "default": "default",
+      "options": [
+        "default",
+        "off",
+        "t3"
+      ]
+    },
+    "opusStart": {
+      "type": "string",
+      "title": "Pilot Mode: Opus at the start",
+      "description": "default: follow config.json. evidence: T3 work starts on Sonnet high, and Opus comes only from failure evidence (a failing check, a regression, a reviewer blocker). judge: a T3 rating with critical risk or an Opus need starts on Opus. Your chat's model never changes.",
+      "default": "default",
+      "options": [
+        "default",
+        "judge",
+        "evidence"
+      ]
+    },
+    "subagentsEverySession": {
+      "type": "string",
+      "title": "Pilot Mode: Subagents in every session",
+      "description": "default: follow config.json. on: built-in subagents are routed in every session, not only Pilot Mode (Explore on Haiku; general-purpose on Sonnet under Opus). An explicit model is always kept.",
+      "default": "default",
+      "options": [
+        "default",
+        "on",
+        "off"
+      ]
+    },
+    "guardianMode": {
+      "type": "string",
+      "title": "Pilot Mode: Guardian",
+      "description": "default: follow config.json (auto as shipped). observe records only; recommend adds notes; assist adds checkpoints and one-key suggestions; auto may also pause, compact and shorten outputs where those are on. PILOT_MODE_GUARDIAN still wins.",
+      "default": "default",
+      "options": [
+        "default",
+        "off",
+        "observe",
+        "recommend",
+        "assist",
+        "auto"
+      ]
+    },
+    "guardianEverySession": {
+      "type": "string",
+      "title": "Pilot Mode: Guardian in every session",
+      "description": "default: follow config.json. on: the guardian runs in every session, not only Pilot Mode.",
+      "default": "default",
+      "options": [
+        "default",
+        "on",
+        "off"
+      ]
+    },
+    "hardPause": {
+      "type": "string",
+      "title": "Pilot Mode: Hard pause",
+      "description": "default: follow config.json. on, in guardian auto: a turn that does not converge is ended between requests, never mid-write.",
+      "default": "default",
+      "options": [
+        "default",
+        "on",
+        "off"
+      ]
+    },
+    "autoCompact": {
+      "type": "string",
+      "title": "Pilot Mode: Auto compact",
+      "description": "default: follow config.json. on, in guardian auto: compacts between turns when it pays; otherwise /compact is suggested.",
+      "default": "default",
+      "options": [
+        "default",
+        "on",
+        "off"
+      ]
+    },
+    "reduceOutputs": {
+      "type": "string",
+      "title": "Pilot Mode: Reduce long outputs",
+      "description": "default: follow config.json. on, in guardian auto: long command output is saved in full and shortened in the chat, every error line kept.",
+      "default": "default",
+      "options": [
+        "default",
+        "on",
+        "off"
+      ]
+    },
+    "layout": {
+      "type": "string",
+      "title": "Pilot Mode: Layout",
+      "description": "expanded: the status bar above the prompt. minimal: one short line.",
+      "default": "expanded",
+      "options": [
+        "expanded",
+        "minimal"
+      ]
+    },
+    "theme": {
+      "type": "string",
+      "title": "Pilot Mode: Theme",
+      "description": "native (default): follows your Claude Code and editor theme, with no colours of its own. pilot-mode: blue routing, violet effort, teal guardian. mono: neutral accents. contrast: stronger text and edges.",
+      "default": "native",
+      "options": [
+        "native",
+        "pilot-mode",
+        "mono",
+        "contrast"
+      ]
+    },
+    "appearance": {
+      "type": "string",
+      "title": "Pilot Mode: Appearance",
+      "description": "auto follows your Claude Code theme. dark and light fix it.",
+      "default": "auto",
+      "options": [
+        "auto",
+        "dark",
+        "light"
+      ]
+    },
+    "metrics": {
+      "type": "string",
+      "title": "Pilot Mode: Bar metrics",
+      "description": "Comma-separated bar items: pending, context, cache, cost, saved, guardian, stage. saved is the estimated saving against the model the session started on. The mode, model and effort always show.",
+      "default": "pending,context,cache,cost,saved,guardian,stage"
+    }
+  }
+}

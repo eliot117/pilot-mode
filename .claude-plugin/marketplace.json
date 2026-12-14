@@ -1,0 +1,20 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "pilot-mode",
+  "description": "Pilot Mode for Claude Code: the right effort for every prompt, and the right model for each subagent.",
+  "owner": {
+    "name": "Alex Ivy",
+    "url": "https://github.com/mralexivy"
+  },
+  "plugins": [
+    {
+      "name": "pilot-mode",
+      "description": "Pilot Mode for Claude Code sets the effort for each prompt and picks subagent models, runs a plan, build, verify and review workflow, and shows a bar with the prompt-cache countdown.",
+      "source": {
+        "source": "url",
+        "url": "https://github.com/eliot117/pilot-mode.git"
+      },
+      "category": "productivity"
+    }
+  ]
+}

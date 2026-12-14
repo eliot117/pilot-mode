@@ -1,0 +1,106 @@
+// The status bar above the prompt: text in the person's theme. It reports and changes nothing, apart from two buttons: the
+// routing toggle (right) and the history arrow (left), which only opens or closes a panel of the last run's model usage.
+// One row for the route (mode, effective model and effort, pending change, context, cache, cost, guardian, stage), and
+// above it one line when something needs attention (the guardian, a judge or model that stopped answering, a cold cache).
+// view.ts decides what is shown and fits it to the width; this file only draws it.
+import type { Alert, View } from '../../types/index.d.ts'
+import type { Tokens } from './tokens.ts'
+import type { EngineInterface } from 'claude-code'
+import { barSegments, historyLines, type Metric, type Segment } from './view.ts'
+import { toggleRouting } from './switch.ts'
+
+export interface Ctx { els: any; t: Tokens; now: number; surface: string; term: boolean; cols: number }
+
+const GLYPH: Record<Alert['kind'], string> = { paused: '■', judge: '●', handoff: '▲', compact: '▲', warning: '▲', cold: '❄', limit: '▲', restored: '✓' }
+
+export function drawAlert(c: Ctx, a: Alert) {
+  const { Text } = c.els
+  const tone = a.tone === 'error' ? c.t.error : a.tone === 'guard' ? c.t.guard : a.tone === 'cyan' ? c.t.dim : c.t.warn
+  // Advice, never an action: the plugin or you run the command; the bar only says what it sees.
+  return (
+    <Text key={`alert-${a.kind}`} color={tone} wrap="wrap">{`${GLYPH[a.kind]} ${a.title}. ${a.line}`}</Text>
+  )
+}
+
+// The 5-hour usage bar: one row at the very top of the band, the percent used on the left and then the bar. It has the
+// size of Cache Clock's bar (20 cells of ━, in the same plain Text as the words next to it): the filled part in a colour
+// that turns from good to warn to error as the window fills, the rest dim. The value is the engine's `five_hour` rate-limit
+// window (View.usage.limits); only that window, never the weekly one. No value, no bar: it is hidden, never drawn as 0%.
+export const USAGE_BAR = 20
+export function fiveHourPercent(v: View): number | null {
+  const w = v.usage?.limits?.find((l) => l.name === 'five_hour')
+  return w && Number.isFinite(w.percent) ? Math.min(100, Math.max(0, w.percent)) : null
+}
+export function drawUsageBar(c: Ctx, v: View) {
+  const { Box, Text } = c.els
+  const p = fiveHourPercent(v)
+  if (p === null) return null
+  const filled = Math.round((p / 100) * USAGE_BAR)
+  const color = p >= 90 ? c.t.error : p >= 70 ? c.t.warn : c.t.guard
+  return (
+    <Box key="hm-usage" flexDirection="row">
+      <Text>
+        <Text bold color={color}>{`${Math.round(p)}%`}</Text>
+        <Text> </Text>
+        <Text color={color}>{'━'.repeat(filled)}</Text>
+        <Text color={c.t.dim}>{'━'.repeat(USAGE_BAR - filled)}</Text>
+      </Text>
+    </Box>
+  )
+}
+
+// The on/off toggle for routing in this session: one Button, `● on` / `○ off`, at the right end of the bar. It is a Button
+// because nothing else takes a press (an Svg cannot, and a hidden Button laid over a drawing is not laid over it in VS
+// Code), so the host draws it in its own button style. Shown only where it can mean something: the session is on the
+// Pilot Mode row and the router is not killed. Elsewhere there is no toggle, because a mod cannot change the model.
+export function drawSwitch($: EngineInterface, c: Ctx, v: View) {
+  const { Button } = c.els
+  const r = v.router
+  if (!r.enabled || r.killed || !r.active) return null
+  const routing = r.mode !== 'off'
+  // On is the host's filled button, off its outlined ghost (dimColor): the usual active and idle look, in the person's theme.
+  return <Button key="hm-switch" plain dimColor={!routing} hotkey={c.term ? 'm' : undefined} label={routing ? '● on' : '○ off'} onPress={() => toggleRouting($)} />
+}
+
+// The history dropdown. Closed until the arrow on the left of the bar is pressed; open, it prints the last run's model usage
+// (tokens per model, per role) above the bar. The open state lives here, in the UI layer only; nothing else reads it.
+let historyOpen = true
+// Open from the start and it stays open, task after task; only the arrow closes it (until the next reload).
+export function drawHistoryToggle($: EngineInterface, c: Ctx) {
+  const { Button } = c.els
+  return <Button key="hm-history" plain dimColor={!historyOpen} label={historyOpen ? '[ ▲ ]' : '[ ▼ ]'} onPress={() => { historyOpen = !historyOpen; try { $.ui.invalidate('ui.render') } catch {} }} />
+}
+export function drawHistory(c: Ctx, v: View) {
+  const { Box, Text } = c.els
+  if (!historyOpen) return null
+  return (
+    <Box key="hm-history-panel" flexDirection="column" paddingX={1}>
+      {historyLines(v.router.lastRun).map((l, i) => <Text key={`hist-${i}`} color={c.t.text} wrap="truncate">{l}</Text>)}
+    </Box>
+  )
+}
+
+export function drawBar($: EngineInterface, c: Ctx, v: View, metrics: Metric[], minimal: boolean, working = true) {
+  const { Box, Text } = c.els
+  const t = c.t
+  // The terminal reports its real width; VS Code reports a fixed 50 columns at any width, so there every item is offered and
+  // the one-row wrap below drops whole items from the end when the window is narrow.
+  const segs = barSegments(v, c.term ? Math.max(24, c.cols - 4) : 999, c.now, minimal ? ['context', 'guardian'] : metrics, working)
+  const tone = (s: Segment) => (s.key === 'model' ? (s.tone === 'dim' ? t.dim : t.text) : s.key === 'effort' ? (s.tone === 'dim' ? t.dim : t.text) : t[s.tone])
+  const item = (s: Segment, i: number) => (
+    <Box key={`item-${s.key}`} flexShrink={0} flexDirection="row">
+      {i ? <Text color={t.dim}>{s.sep ?? ' · '}</Text> : null}
+      <Text color={tone(s)} bold={!!s.bold} wrap="truncate">{s.text}</Text>
+    </Box>
+  )
+  return (
+    // VS Code and desktop already frame the band; a second border inside it would double the line. Only the terminal,
+    // which draws no frame of its own, gets one.
+    <Box key="hm-bar" flexDirection="row" overflow="hidden" {...(c.term ? { paddingX: 1, borderStyle: 'round', borderColor: t.edge } : { flexWrap: 'wrap', height: 1 })}>
+      {drawHistoryToggle($, c)}
+      {segs.map(item)}
+      <Box flexGrow={1} />
+      {drawSwitch($, c, v)}
+    </Box>
+  )
+}
