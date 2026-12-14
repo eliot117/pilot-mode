@@ -173,6 +173,8 @@ Every prompt takes the cheapest route that is still adequate. Code sets a floor 
   <img src="docs/readme/ladder.svg" alt="The ladder: Haiku, Sonnet, Opus and Fable, each at low, medium, high, xhigh and max effort. Every one of those pairs can be picked. T0 to T4 are only names for common pairs: T0 Haiku low, T1 Sonnet medium, T2 Sonnet high, T3 Opus high and T4 Opus max. Fable is off until you allow it." width="100%">
 </p>
 
+**Nested sessions.** When the judge reads a prompt as its own long strand of work, Pilot Mode asks the chat to start a nested session for it (the desktop app's `start_session`). It adds an effort judged from the brief, and a cheaper model when the brief allows. The app holds both at or below your chat's. Set `"nestedSessions": false` in `config.json` to turn this off.
+
 **Any model, any effort.** The judge picks from low, medium, high, xhigh and max for your chat and for each subagent. The minimums left are for hard or risky work: a subagent of critical work starts at high (read-only search excepted); in your chat, complex, high-tier or critical work starts at high on Sonnet, the hardest work at high on Opus, and critical work at medium or more on Opus. An automatic retry after a failed check raises effort no further than high. A level you set yourself always wins.
 
 ### Fable, only if you allow it
@@ -212,7 +214,7 @@ Source: [Mods overview, where mods run](https://code.claude.com/docs/en/plugins/
 ## How it works
 
 <p align="center">
-  <img src="docs/readme/flow.svg" alt="Flow of a prompt: two Haiku judges and a code risk floor set the effort, your chat keeps its model, then one of four paths runs: answer, edit and test, edit and independent review, or explorer, architect, implementer, verifier and reviewer subagents. A Fable subagent joins only when you allowed it and the task needs it." width="100%">
+  <img src="docs/readme/flow.svg" alt="How Pilot Mode works: your prompt goes to three judges, then the route. In your chat only the effort changes, among low, medium, high, xhigh and max. Work handed to a subagent or a nested session gets its own model and effort." width="100%">
 </p>
 
 Each prompt takes one of four paths:

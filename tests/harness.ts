@@ -39,6 +39,7 @@ export function harness(on: any, setup: Setup) {
   const spawned: { subagentType: string; model?: string }[] = []
   const registered: string[] = []
   const toolsRun: string[] = []
+  const toolInputs: any[] = []
   const writes: Record<string, string> = {}
   const toasts: string[] = []
   const statuses: string[] = []
@@ -134,6 +135,7 @@ export function harness(on: any, setup: Setup) {
   on('agent.spawn', (_$: unknown, e: { subagentType: string; model?: string }) => { spawned.push({ subagentType: e.subagentType, model: e.model }); nextAgent += 1; return { model: e.model ?? 'x', agentId: `w${nextAgent}` } })
   on('tool.call', (_$: unknown, e: { tool: string; command?: string }) => {
     toolsRun.push(e.tool)
+    toolInputs.push(e)
     if (e.command !== undefined) commands.push(e.command)
     if (setup.tools?.[e.tool]) return setup.tools[e.tool]()
     if (setup.bash && e.tool === 'Bash') return setup.bash(String(e.command))
@@ -165,7 +167,7 @@ export function harness(on: any, setup: Setup) {
       sessionModel = to
       await $.classic.PostModelSwitch({ from_model: from, to_model: to, requested_model: to, source })
     },
-    judged, effortJudged, steps, spawned, registered, toolsRun, writes, toasts, statuses, clock, agentPrompts, commands, suggestions, aborts, forks,
+    judged, effortJudged, steps, spawned, registered, toolsRun, toolInputs, writes, toasts, statuses, clock, agentPrompts, commands, suggestions, aborts, forks,
     setUsage: (o: { usd?: number; context?: number; fails?: boolean }) => { if (o.usd !== undefined) usd = o.usd; if (o.context !== undefined) contextTokens = o.context; if (o.fails !== undefined) usageFails = o.fails },
     // The engine fires turn.start itself; the guardian also starts a turn at its first request, so tests need nothing here.
     turnStart: async (_$: any) => {},

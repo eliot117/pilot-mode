@@ -4,6 +4,14 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-12-14
+
+### Added
+- Nested sessions. The judge can mark a prompt as its own long strand of work, and Pilot Mode then asks the chat to start a nested session. On any `start_session` call it adds the effort judged from the brief and a cheaper model when the brief allows, both at or below the chat's. `nestedSessions` in `config.json` turns it off.
+
+### Changed
+- The "how it works" diagram was redrawn around the two routes: the effort change in your chat, and the model and effort of a subagent or nested session.
+
 ## [0.15.0] - 2026-12-14
 
 ### Changed

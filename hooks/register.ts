@@ -21,7 +21,7 @@ import { fsRead, fsWrite, usageNow, agents, status } from './lib/io.ts'
 import type { EngineInterface, Register } from 'claude-code'
 import { COMPACT_SYSTEM, transcriptOf } from './lib/compact.ts'
 import { guardianPromptSubmit, guardianSessionEnd, guardianSessionStart, guardianSnapshot, gStep, guardianToolCall, guardianTurnComplete, guardianTurnStart } from './guardian.ts'
-import { useV4, v4AgentSpawn, v4Append, v4Attachment, v4CommandRun, v4Compact, v4Ext, v4ModelSwitch, v4PromptSubmit, v4Start, v4Snapshot, v4Stop, v4ToolCall, v4TurnComplete, v4TurnStep } from './v4.ts'
+import { useV4, v4AgentSpawn, v4SessionStart, v4Append, v4Attachment, v4CommandRun, v4Compact, v4Ext, v4ModelSwitch, v4PromptSubmit, v4Start, v4Snapshot, v4Stop, v4ToolCall, v4TurnComplete, v4TurnStep } from './v4.ts'
 import { setOptions } from './options.ts'
 import { setSources } from './ui/publish.ts'
 import { registerUi, uiStart } from './ui/register-ui.tsx'
@@ -366,6 +366,8 @@ export const register: Register = (on, options) => {
     on('tool.call', { tool }, async ($, e, next) => ((await useV4($)) ? v4ToolCall($, e, next) : next(e)))
       .catch(($, e, next) => (next.called ? next(e) : { deny: 'Pilot Mode guard failed; the call was not run.' }))
   }
+
+  on('tool.call', { tool: 'mcp__ccd_session__start_session' }, async ($, e, next) => ((await useV4($)) ? v4SessionStart($, e, next) : next(e))).catch(($, e, next) => next(e))
 
   on('tool.call', { tool: 'mcp__pilot-mode__extract' }, ($, e) => v4Ext($, e))
     .catch(() => ({ deny: 'Pilot Mode extract failed. Read the lines you need with offset and limit.' }))

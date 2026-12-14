@@ -33,6 +33,7 @@
   "haikuFirst": "off",
   "taskBudgetUsd": 0,
   "strategy": "v6c",
+  "nestedSessions": true,
   "builder": "off",
   "reviewAfterCoding": "opus",
   "forkRung": "on",

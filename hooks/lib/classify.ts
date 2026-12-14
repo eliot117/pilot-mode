@@ -81,6 +81,7 @@ export interface JudgeAnswer {
   verification?: 'none' | 'checks' | 'review'
   lane?: Lane // three-lane model rules (lib/rules.ts): asked for only when config modelRules is on
   unsure?: boolean // contract v4: the judge says it cannot tell the tier; replaces the uncalibrated confidence number
+  ownSession?: boolean // the work is its own long strand (lib/sessions.ts)
 }
 
 export const JUDGE_SYSTEM = `You classify one message in a Claude Code session so the right model and effort handle it. Quality comes first: prefer the stronger tier whenever it materially reduces rework. Then cost.
@@ -150,6 +151,7 @@ export function parseJudge(text: string): JudgeAnswer | null {
       ...(RISKS.includes(j.consequence as Risk) ? { consequence: j.consequence as Risk } : {}),
       ...(['none', 'checks', 'review'].includes(j.verification as string) ? { verification: j.verification as 'none' | 'checks' | 'review' } : {}),
       ...(typeof j.unsure === 'boolean' ? { unsure: j.unsure } : {}),
+      ...(j.ownSession === true ? { ownSession: true } : {}),
       ...(parseLane(j.lane) ? { lane: parseLane(j.lane) } : {}),
     }
   } catch {

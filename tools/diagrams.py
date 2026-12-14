@@ -84,112 +84,88 @@ def label(x, y, s, colour=SUB, size=12.5):
 
 
 def flow():
-    W, H = 1200, 1640
+    W, H = 1200, 1500
     o = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" font-family="{FONT}" '
-         f'role="img" aria-label="How Pilot Mode handles a prompt">', markers(),
-         f'<rect width="{W}" height="{H}" rx="18" fill="{BG}"/>',
-         text(600, 46, 'How Pilot Mode handles a prompt', 27, TITLE, 700),
-         text(600, 74, 'Your chat keeps its model the whole way. Other models appear only as subagents.', 14.5, SUB)]
-    edges, nodes = [], []
-    E, N = edges.append, nodes.append
+         'role="img" aria-label="How Pilot Mode works">', markers(), f'<rect width="{W}" height="{H}" rx="18" fill="{BG}"/>']
+    o.append(text(600, 42, 'How Pilot Mode works', 24, TITLE, 700))
+    # prompt and the three judges
+    o.append(pill(600, 100, 230, 60, CHAT, [T('Your prompt'), S('typed as usual')]))
+    for d in ('M488 108 C 390 120, 330 140, 312 178', 'M600 132 L 600 168', 'M712 108 C 810 120, 870 140, 888 178'):
+        o.append(path(d))
+    o.append(circle(300, 262, 80, HAIKU, [T('Judge 1', 17), S('Haiku'), S('how hard, how risky,'), S('its own strand?')], ring=True))
+    o.append(circle(600, 256, 80, HAIKU, [T('Judge 2', 17), S('Haiku'), S('which effort'), S('it needs')], ring=True))
+    o.append(circle(900, 262, 80, CODE, [T('Judge 3', 17), S('code, no model'), S('risk floor from'), S('what is touched')], dash=True))
+    for d in ('M360 326 C 410 390, 450 405, 498 420', 'M600 338 L 600 374', 'M840 326 C 790 390, 750 405, 702 420'):
+        o.append(path(d))
+    o.append(oval(600, 440, 112, 62, CODE, [T('Picks the route', 17), S('code decides,'), S('never below the floor')]))
+    # the two routes
+    o.append(path('M500 470 C 390 490, 300 500, 300 556', CHAT, 'b', width=3))
+    o.append(path('M700 470 C 810 490, 890 500, 890 556', OPUS, 'v', head='dot', width=3))
+    o.append(label(345, 505, 'work stays here', CHAT))
+    o.append(label(848, 505, 'work goes to another agent', OPUS))
+    o.append(pill(300, 592, 290, 66, CHAT, [T('Effort change', 18), S('your chat, same model always')], fill='#161c38'))
+    o.append(pill(890, 592, 290, 66, OPUS, [T('Another agent', 18), S('model and effort both picked')], fill='#1c1838'))
 
-    # --- judging ---
-    N(pill(600, 132, 230, 62, CHAT, [T('Your prompt'), S('typed as usual')]))
-    E(path('M500 146 C 400 150, 360 170, 352 208'))
-    E(path('M600 163 L 600 206'))
-    E(path('M700 146 C 800 150, 840 170, 848 208'))
-    N(circle(350, 280, 70, HAIKU, [T('Haiku'), T('judge 1'), S('kind of task,', 11.5), S('how complex', 11.5)]))
-    N(circle(600, 276, 66, CODE, [T('Risk floor'), S('code,', 11.5), S('not a model', 11.5)]))
-    N(circle(850, 280, 70, HAIKU, [T('Haiku'), T('judge 2'), S('how much effort', 11.5), S('it needs', 11.5)]))
-    E(path('M376 346 C 400 405, 450 418, 484 424'))
-    E(path('M600 343 L 600 386', CODE, 'a'))
-    E(path('M824 346 C 800 405, 750 418, 716 424'))
-    N(oval(600, 432, 122, 44, CODE, [T('Code picks the route'), S('never below the risk floor', 11.5)]))
-    E(path('M722 420 C 820 372, 930 372, 983 402', LINE, 'n', 'open', 'dash'))
-    E(path('M982 458 C 900 488, 800 478, 716 455', LINE, 'n', 'open', 'dash'))
-    N(circle(1030, 430, 52, HAIKU, [T('Extra', 14), T('effort call', 14), S('when needed', 11)], dash=True))
+    # ---- left: effort in the chat
+    o.append(path('M300 626 L 300 662', CHAT, 'b'))
+    o.append(text(300, 682, 'Judge 2 picks one of five, fresh for each task', 13, SUB))
+    pts = [('low', 80, 728), ('medium', 188, 752), ('high', 300, 762), ('xhigh', 412, 752), ('max', 520, 728)]
+    o.append(path('M80 728 C 170 780, 430 780, 520 728', CHAT, 'b', head=None, kind='dot'))
+    for name, x, y in pts:
+        o.append(circle(x, y, 37, CHAT, [T(name, 14)]))
+    o.append(path('M300 800 L 300 818', CHAT, 'b'))
+    o.append(pill(300, 846, 250, 50, CHAT, [T('This prompt’s effort', 15)], fill='#161c38'))
+    o.append(oval(150, 944, 118, 46, CODE, [T('Minimums', 14), S('hard or risky work'), S('starts at high')]))
+    o.append(oval(450, 944, 118, 46, CHAT, [T('Your /effort', 14), S('wins, for one task')]))
+    o.append(oval(150, 1048, 118, 46, FABLE, [T('A check fails', 14), S('one step up,'), S('no further than high')]))
+    o.append(oval(450, 1048, 118, 46, GOOD, [T('Follow-up', 14), S('“yes”, “go”: keeps'), S('the running effort')]))
+    for d, c, k in (('M150 898 C 154 882, 164 866, 180 860', CODE, 'a'), ('M450 898 C 446 882, 436 866, 420 860', CHAT, 'b'),
+                    ('M230 1014 C 282 970, 280 920, 280 876', FABLE, 'p'), ('M370 1014 C 318 970, 320 920, 320 876', GOOD, 'g')):
+        o.append(path(d, c, k, head='open', kind='dash'))
+    o.append(path('M300 876 L 300 1106', CHAT, 'b', width=3))
+    o.append(circle(300, 1178, 68, CHAT, [T('Your chat', 17), S('answers at'), S('that effort')], ring=True))
+    # next prompt loops back
+    o.append(path('M232 1178 C 60 1190, 14 1100, 14 900 L 14 300 C 14 150, 200 92, 478 92', LINE, 'n', head='dia', kind='dot'))
+    o.append(label(120, 1188, 'next prompt'))
 
-    E(path('M600 477 L 600 516', CHAT, 'b', width=3))
-    N(oval(600, 570, 150, 52, CHAT, [T('Your chat', 19), S('same model, effort set for this prompt', 12, '#d6dcff')], fill='#2b4a8f'))
-    E(path('M450 566 C 380 552, 300 535, 222 545', LINE, 'n', 'open', 'dot'))
-    N(circle(165, 550, 52, LINE, [T('The bar', 14), S('effort and', 11), S('tokens', 11)]))
-    E(path('M751 574 C 820 590, 890 590, 958 574', FABLE, 'p', 'dot', 'dash'))
-    N(circle(1035, 568, 74, FABLE, [T('Fable', 17), T('subagent', 14), S('only after', 11), S('/pilot-mode fable on', 10.5, FABLE)], dash=True, ring=True))
-    N(label(854, 606, 'if allowed and needed', FABLE))
+    # ---- right: subagent or nested session
+    o.append(path('M820 627 C 780 645, 755 655, 745 680', OPUS, 'v', head='dot'))
+    o.append(path('M960 627 C 1010 645, 1040 655, 1055 680', SONNET, 's', head='dot'))
+    o.append(circle(745, 750, 66, OPUS, [T('Subagent', 17), S('one job,'), S('reports back')]))
+    o.append(circle(1055, 750, 66, SONNET, [T('Nested', 17), T('session', 17), S('its own chat')]))
+    o.append(text(745, 842, 'when your chat hands work out', 12.5, SUB))
+    o.append(text(1055, 842, 'when judge 1 sees its own strand,', 12.5, SUB))
+    o.append(text(1055, 860, 'Pilot Mode asks your chat to start one', 12.5, SUB))
 
-    # --- four paths ---
-    E(path('M462 591 C 300 620, 130 640, 120 716', CHAT, 'b'))
-    E(path('M520 614 C 470 660, 385 660, 385 714', CHAT, 'b'))
-    E(path('M680 614 C 710 665, 718 660, 718 712', CHAT, 'b'))
-    E(path('M738 591 C 900 640, 1048 650, 1048 712', CHAT, 'b'))
-    N(circle(120, 782, 64, SONNET, [T('Chat,', 15), T('no code', 15), S('a question', 11), S('or a note', 11)], ring=True))
-    N(circle(385, 782, 66, SONNET, [T('Clear code', 15), T('change', 15), S('the everyday', 11), S('path', 11)], ring=True))
-    N(circle(718, 782, 70, CODE, [T('High-risk', 15), T('change', 15), S('security,', 11), S('payments, data', 11)], ring=True))
-    N(circle(1048, 782, 70, OPUS, [T('Open-ended', 15), T('work', 15), S('pilot-mode:run', 11)], ring=True))
+    o.append(text(745, 896, 'Model', 15, TITLE, 700))
+    for name, note, colour, x, y in (('Haiku', 'search', HAIKU, 668, 946), ('Sonnet', 'most work', SONNET, 745, 962),
+                                     ('Opus', 'hard, risky', OPUS, 822, 946)):
+        o.append(circle(x, y, 37, colour, [T(name, 13), S(note, 10.5)]))
+    o.append(circle(745, 1042, 37, FABLE, [T('Fable', 13), S('if allowed', 10.5)], dash=True))
+    o.append(text(1055, 896, 'Model', 15, TITLE, 700))
+    o.append(oval(1055, 946, 112, 32, CHAT, [T('same as your chat', 13)]))
+    o.append(oval(1055, 1030, 112, 32, HAIKU, [T('or a cheaper one', 13)]))
+    o.append(path('M1055 980 L 1055 994', LINE, 'n', head='open', kind='dash'))
+    o.append(text(745, 1110, 'picked by the kind of agent, then a', 12.5, SUB))
+    o.append(text(745, 1128, 'Haiku tier judge can move it', 12.5, SUB))
+    o.append(text(1055, 1110, 'the Haiku tier judge reads the brief;', 12.5, SUB))
+    o.append(text(1055, 1128, 'never dearer than your chat', 12.5, SUB))
 
-    # path 1
-    E(path('M120 854 C 120 920, 70 930, 92 990'))
-    N(pill(120, 1022, 186, 58, SONNET, [T('Answered directly', 14.5), S('no subagents')]))
-    E(path('M110 1052 C 90 1250, 200 1500, 468 1538', GOOD, 'g'))
+    for x, colour, key, rows in ((745, OPUS, 'v', [T('Effort: any of five', 14), S('a Haiku judge reads'), S('the agent’s own task')]),
+                                 (1055, SONNET, 's', [T('Effort: any of five', 14), S('same judge, on the brief,'), S('up to your chat’s effort')])):
+        o.append(path(f'M{x} 1142 L {x} 1170', colour, key))
+        o.append(oval(x, 1228, 130, 54, colour, rows))
+    o.append(path('M745 1284 L 745 1312', OPUS, 'v', head='dot'))
+    o.append(path('M1055 1284 L 1055 1312', SONNET, 's', head='dot'))
+    o.append(oval(745, 1362, 130, 46, CODE, [T('It runs', 14), S('critical work: high or more')]))
+    o.append(oval(1055, 1362, 130, 46, CHAT, [T('It runs', 14), S('you can open and steer it')]))
+    # results come home
+    o.append(path('M690 1404 C 560 1480, 330 1420, 312 1250', OPUS, 'v', head='open', kind='dash'))
+    o.append(path('M1010 1406 C 820 1484, 290 1486, 268 1244', SONNET, 's', head='open', kind='dash'))
+    o.append(label(500, 1424, 'results come back to your chat'))
 
-    # path 2
-    E(path('M385 855 L 385 884'))
-    N(pill(385, 915, 188, 56, SONNET, [T('Your chat edits', 15)]))
-    E(path('M385 944 L 385 974'))
-    N(pill(385, 1008, 196, 62, SONNET, [T('Run test or build', 15), S('proof before "done"', 11.5)]))
-    E(path('M385 1040 L 385 1070'))
-    N(circle(385, 1124, 50, CODE, [T('Passed?', 14)]))
-    E(path('M335 1130 C 296 1142, 268 1150, 256 1172', CODE, 'a'))
-    N(label(308, 1126, 'fail'))
-    N(circle(238, 1226, 56, SONNET, [T('Fresh', 14), T('builder', 14), S('max 2', 11)]))
-    E(path('M230 1169 C 205 1070, 222 1012, 282 1008', CODE, 'a', 'dia', 'dash'))
-    E(path('M385 1175 C 385 1330, 440 1430, 540 1510', GOOD, 'g', width=3))
-    N(label(391, 1250, 'yes', GOOD))
-
-    # path 3
-    E(path('M718 859 L 718 884'))
-    N(pill(718, 915, 186, 56, SONNET, [T('Make the change', 15)]))
-    E(path('M718 944 L 718 974'))
-    N(pill(718, 1008, 196, 62, SONNET, [T('Checks must pass', 15), S('exit codes decide', 11.5)]))
-    E(path('M718 1040 L 718 1064'))
-    N(circle(718, 1124, 58, CODE, [T('Critical', 14), T('risk in', 14), T('the diff?', 14)]))
-    E(path('M674 1163 C 640 1190, 624 1208, 622 1228', OPUS, 'v', 'dot'))
-    E(path('M762 1163 C 796 1190, 812 1208, 814 1228', SONNET, 's', 'dot'))
-    N(label(636, 1180, 'yes'))
-    N(label(800, 1180, 'no'))
-    N(circle(622, 1284, 50, OPUS, [T('Opus', 14), S('reviewer', 11.5)]))
-    N(circle(814, 1284, 50, SONNET, [T('Sonnet', 14), S('reviewer', 11.5)]))
-    E(path('M640 1332 C 655 1365, 675 1370, 690 1382'))
-    E(path('M796 1332 C 780 1365, 762 1370, 746 1382'))
-    N(oval(718, 1416, 112, 38, SONNET, [T('Fix what it finds', 14.5), S('blockers and majors', 11)]))
-    E(path('M690 1454 C 670 1480, 650 1495, 632 1506', GOOD, 'g'))
-
-    # path 4: the agents snake down
-    agents = [(1002, 930, HAIKU, 'Explorer', 'finds files'), (1100, 1020, OPUS, 'Architect', 'plans'),
-              (1002, 1110, SONNET, 'Implementer', 'builds'), (1100, 1200, SONNET, 'Verifier', 'runs tests'),
-              (1002, 1290, OPUS, 'Reviewer', 'checks diff')]
-    E(path('M1030 855 C 1012 866, 1006 874, 1004 882', OPUS, 'v', 'dot'))
-    E(path('M1048 927 C 1085 933, 1100 950, 1100 970', LINE, 'n', 'dot'))
-    E(path('M1100 1068 C 1100 1090, 1080 1103, 1050 1108', LINE, 'n', 'dot'))
-    E(path('M1002 1158 C 1002 1183, 1025 1195, 1050 1198', LINE, 'n', 'dot'))
-    E(path('M1100 1248 C 1100 1273, 1080 1285, 1050 1288', LINE, 'n', 'dot'))
-    for x, y, colour, name, what in agents:
-        model = {HAIKU: 'Haiku', OPUS: 'Opus', SONNET: 'Sonnet'}[colour]
-        N(circle(x, y, 46, colour, [T(name, 13), S(what, 10.5), S(model, 10.5, colour)]))
-    E(path('M990 1335 C 940 1460, 800 1540, 734 1552', GOOD, 'g'))
-
-    N(pill(600, 1545, 260, 68, GOOD, [T('Done, with proof', 18), S('the bar shows what ran and the tokens used', 11)]))
-
-    # legend
-    y = 1612
-    keys = [(60, 'solid', 'tri', 'the next step', LINE, 'n'), (300, 'dot', 'dot', 'a subagent takes over', LINE, 'n'),
-            (590, 'dash', 'open', 'only sometimes', LINE, 'n'), (840, 'dash', 'dia', 'try again', CODE, 'a'),
-            (1030, 'dot', 'open', 'shown to you', LINE, 'n')]
-    for x, kind, head, words, colour, key in keys:
-        E(path(f'M{x} {y} L {x + 62} {y}', colour, key, head, kind))
-        N(text(x + 76, y + 4, words, 12.5, SUB, anchor='start'))
-
-    return ''.join(o + edges + nodes) + '</svg>\n'
+    o.append(text(600, 1490, 'Solid: the main flow.  Dot end: work handed out.  Dashed: reports and changes.  Dotted: the next turn.', 13, SUB))
+    return ''.join(o) + '</svg>\n'
 
 
 def ladder():
