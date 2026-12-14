@@ -170,7 +170,7 @@ To change this, put a `config.json` in the plugin data directory (see Settings),
 Every prompt takes the cheapest route that is still adequate. Code sets a floor for risky work, and the judge never lowers it. In your chat the ladder sets the effort; its model steps apply to subagents.
 
 <p align="center">
-  <img src="docs/readme/ladder.svg" alt="The ladder: T0 Haiku low, T1 Sonnet medium, T2 Sonnet high, T3 Opus high, T4 Opus max" width="100%">
+  <img src="docs/readme/ladder.svg" alt="The effort ladder: T0 low, T1 medium, T2 high, T3 high, T4 max. Your chat keeps its model; subagents run on Haiku, Sonnet, Sonnet, Opus, Opus" width="100%">
 </p>
 
 ## What the bar shows
@@ -204,6 +204,10 @@ Pilot Mode's hooks run in every session that loads the plugin. What Pilot Mode d
 Source: [Mods overview, where mods run](https://code.claude.com/docs/en/plugins/mods/overview#where-mods-run).
 
 ## How it works
+
+<p align="center">
+  <img src="docs/readme/flow.svg" alt="How Pilot Mode handles a prompt: a risk floor in code, two Haiku judges pick the effort, your chat keeps its model, code changes show a passing test; other models run only as subagents" width="100%">
+</p>
 
 Each prompt takes one of four paths:
 

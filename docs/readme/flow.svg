@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 530" width="1200" height="530" role="img" aria-label="How Pilot Mode handles a prompt: risk floor, effort judges, same chat model with new effort, proof; subagents on other models only when needed" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#1A1A1A"/></marker></defs>
+<rect width="1200" height="530" fill="#F6F4EE"/>
+<text x="50" y="62" font-size="30" font-weight="700" fill="#1A1A1A" text-anchor="start">How Pilot Mode handles a prompt</text>
+<text x="50" y="92" font-size="17" font-weight="400" fill="#5C5A55" text-anchor="start">What it decides, in order. Your chat keeps its model from start to finish.</text>
+<rect x="50" y="130" width="200" height="140" fill="none" stroke="#1A1A1A" stroke-width="2"/>
+<text x="68" y="162" font-size="15" font-weight="700" fill="#1F4E8C" text-anchor="start">1</text>
+<text x="68" y="196" font-size="22" font-weight="700" fill="#1A1A1A" text-anchor="start">Your prompt</text>
+<text x="68" y="230" font-size="16" font-weight="400" fill="#1A1A1A" text-anchor="start">You type as usual.</text>
+<text x="68" y="252" font-size="16" font-weight="400" fill="#1A1A1A" text-anchor="start"></text>
+<path d="M250 200H278" fill="none" stroke="#1A1A1A" stroke-width="2" marker-end="url(#a)"/>
+<rect x="280" y="130" width="200" height="140" fill="none" stroke="#1A1A1A" stroke-width="2"/>
+<text x="298" y="162" font-size="15" font-weight="700" fill="#1F4E8C" text-anchor="start">2</text>
+<text x="298" y="196" font-size="22" font-weight="700" fill="#1A1A1A" text-anchor="start">Risk floor</text>
+<text x="298" y="230" font-size="16" font-weight="400" fill="#1A1A1A" text-anchor="start">Code checks for</text>
+<text x="298" y="252" font-size="16" font-weight="400" fill="#1A1A1A" text-anchor="start">risky work.</text>
+<path d="M480 200H508" fill="none" stroke="#1A1A1A" stroke-width="2" marker-end="url(#a)"/>
+<rect x="510" y="130" width="200" height="140" fill="none" stroke="#1A1A1A" stroke-width="2"/>
+<text x="528" y="162" font-size="15" font-weight="700" fill="#1F4E8C" text-anchor="start">3</text>
+<text x="528" y="196" font-size="22" font-weight="700" fill="#1A1A1A" text-anchor="start">Effort</text>
+<text x="528" y="230" font-size="16" font-weight="400" fill="#1A1A1A" text-anchor="start">Two Haiku judges</text>
+<text x="528" y="252" font-size="16" font-weight="400" fill="#1A1A1A" text-anchor="start">pick the level.</text>
+<path d="M710 200H738" fill="none" stroke="#1A1A1A" stroke-width="2" marker-end="url(#a)"/>
+<rect x="740" y="130" width="200" height="140" fill="#1F4E8C" stroke="#1F4E8C" stroke-width="2"/>
+<text x="758" y="162" font-size="15" font-weight="700" fill="#F6F4EE" text-anchor="start">4</text>
+<text x="758" y="196" font-size="22" font-weight="700" fill="#F6F4EE" text-anchor="start">Your chat</text>
+<text x="758" y="230" font-size="16" font-weight="400" fill="#F6F4EE" text-anchor="start">Same model,</text>
+<text x="758" y="252" font-size="16" font-weight="400" fill="#F6F4EE" text-anchor="start">new effort.</text>
+<path d="M940 200H968" fill="none" stroke="#1A1A1A" stroke-width="2" marker-end="url(#a)"/>
+<rect x="970" y="130" width="200" height="140" fill="none" stroke="#1A1A1A" stroke-width="2"/>
+<text x="988" y="162" font-size="15" font-weight="700" fill="#1F4E8C" text-anchor="start">5</text>
+<text x="988" y="196" font-size="22" font-weight="700" fill="#1A1A1A" text-anchor="start">Proof</text>
+<text x="988" y="230" font-size="16" font-weight="400" fill="#1A1A1A" text-anchor="start">Code changes show</text>
+<text x="988" y="252" font-size="16" font-weight="400" fill="#1A1A1A" text-anchor="start">a passing test.</text>
+<path d="M840 270V330" fill="none" stroke="#1A1A1A" stroke-width="2" stroke-dasharray="6 5"/>
+<path d="M510 360V330H1050V360" fill="none" stroke="#1A1A1A" stroke-width="2" stroke-dasharray="6 5"/>
+<path d="M780 330V360" fill="none" stroke="#1A1A1A" stroke-width="2" stroke-dasharray="6 5"/>
+<text x="50" y="336" font-size="17" font-weight="700" fill="#1A1A1A" text-anchor="start">Only when the work needs it,</text>
+<text x="50" y="360" font-size="17" font-weight="400" fill="#5C5A55" text-anchor="start">subagents run on other models:</text>
+<rect x="400" y="362" width="220" height="76" fill="none" stroke="#1A1A1A" stroke-width="2"/>
+<text x="418" y="393" font-size="19" font-weight="700" fill="#1A1A1A" text-anchor="start">Haiku</text>
+<text x="418" y="419" font-size="15" font-weight="400" fill="#5C5A55" text-anchor="start">finds the code</text>
+<rect x="670" y="362" width="220" height="76" fill="none" stroke="#1A1A1A" stroke-width="2"/>
+<text x="688" y="393" font-size="19" font-weight="700" fill="#1A1A1A" text-anchor="start">Sonnet</text>
+<text x="688" y="419" font-size="15" font-weight="400" fill="#5C5A55" text-anchor="start">builds a workstream</text>
+<rect x="940" y="362" width="220" height="76" fill="none" stroke="#1A1A1A" stroke-width="2"/>
+<text x="958" y="393" font-size="19" font-weight="700" fill="#1A1A1A" text-anchor="start">Sonnet or Opus</text>
+<text x="958" y="419" font-size="15" font-weight="400" fill="#5C5A55" text-anchor="start">reviews risky changes</text>
+<path d="M50 472H1150" fill="none" stroke="#C9C5BA" stroke-width="2"/>
+<text x="50" y="502" font-size="15" font-weight="400" fill="#5C5A55" text-anchor="start">Opus reviews only when the risk is critical. /pilot-mode off stops all of this.</text>
+</svg>

@@ -1,57 +1,48 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 360" width="1100" height="360" role="img" aria-label="The Pilot Mode ladder: five tiers from Haiku low to Opus max, each with an example prompt">
-  <style>
-    .f{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif}
-    .m{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
-    .card{fill:#161a30;stroke:#2a3050;stroke-width:1.5}
-    .tier{font-size:15px;font-weight:700}
-    .name{font-size:21px;font-weight:700;fill:#e8ebff}
-    .eff{font-size:15px;fill:#8b93b8}
-    .ex{font-size:14px;fill:#c3c9ee}
-  </style>
-  <rect width="1100" height="360" rx="16" fill="#0d1020"/>
-  <text x="550" y="42" text-anchor="middle" class="f" font-size="22" font-weight="700" fill="#e8ebff">Every prompt gets the cheapest route that is still adequate</text>
-
-  <!-- bars: height grows with tier -->
-  <g class="f">
-    <g transform="translate(30 200)">
-      <rect class="card" width="196" height="120" rx="14" stroke="#34d399"/>
-      <rect x="0" y="0" width="196" height="6" rx="3" fill="#34d399"/>
-      <text x="16" y="34" class="tier m" fill="#34d399">T0</text>
-      <text x="16" y="62" class="name">Haiku</text><text x="16" y="82" class="eff">low effort</text>
-      <text x="16" y="106" class="ex">"yes", "thanks", a quick fact</text>
-    </g>
-    <g transform="translate(240 170)">
-      <rect class="card" width="196" height="150" rx="14" stroke="#22d3ee"/>
-      <rect x="0" y="0" width="196" height="6" rx="3" fill="#22d3ee"/>
-      <text x="16" y="34" class="tier m" fill="#22d3ee">T1</text>
-      <text x="16" y="62" class="name">Sonnet</text><text x="16" y="82" class="eff">medium effort</text>
-      <text x="16" y="108" class="ex">A small, clear edit</text>
-      <text x="16" y="130" class="ex">with a test to run</text>
-    </g>
-    <g transform="translate(450 140)">
-      <rect class="card" width="196" height="180" rx="14" stroke="#38bdf8"/>
-      <rect x="0" y="0" width="196" height="6" rx="3" fill="#38bdf8"/>
-      <text x="16" y="34" class="tier m" fill="#38bdf8">T2</text>
-      <text x="16" y="62" class="name">Sonnet</text><text x="16" y="82" class="eff">high effort</text>
-      <text x="16" y="108" class="ex">A feature across</text>
-      <text x="16" y="130" class="ex">a few files</text>
-    </g>
-    <g transform="translate(660 110)">
-      <rect class="card" width="196" height="210" rx="14" stroke="#8b5cf6"/>
-      <rect x="0" y="0" width="196" height="6" rx="3" fill="#8b5cf6"/>
-      <text x="16" y="34" class="tier m" fill="#8b5cf6">T3</text>
-      <text x="16" y="62" class="name">Opus</text><text x="16" y="82" class="eff">high effort</text>
-      <text x="16" y="108" class="ex">Design, security,</text>
-      <text x="16" y="130" class="ex">migrations, payments</text>
-      <text x="16" y="164" class="ex" fill="#8b93b8">+ mandatory review</text>
-    </g>
-    <g transform="translate(870 80)">
-      <rect class="card" width="196" height="240" rx="14" stroke="#f472b6"/>
-      <rect x="0" y="0" width="196" height="6" rx="3" fill="#f472b6"/>
-      <text x="16" y="34" class="tier m" fill="#f472b6">T4</text>
-      <text x="16" y="62" class="name">Opus</text><text x="16" y="82" class="eff">max effort</text>
-      <text x="16" y="108" class="ex">A focused attempt</text>
-      <text x="16" y="130" class="ex">already failed</text>
-    </g>
-  </g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 590" width="1200" height="590" role="img" aria-label="The effort ladder: T0 low, T1 medium, T2 high, T3 high, T4 max. The chat model never changes; subagents run on Haiku, Sonnet, Sonnet, Opus, Opus." font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#1A1A1A"/></marker></defs>
+<rect width="1200" height="590" fill="#F6F4EE"/>
+<text x="60" y="62" font-size="30" font-weight="700" fill="#1A1A1A" text-anchor="start">The effort ladder</text>
+<text x="60" y="92" font-size="17" font-weight="400" fill="#5C5A55" text-anchor="start">Each prompt gets the lowest step that is still enough. Risky work has a floor.</text>
+<rect x="60" y="300" width="200" height="130" fill="none" stroke="#1A1A1A" stroke-width="2"/>
+<rect x="60" y="300" width="200" height="8" fill="#1F4E8C"/>
+<text x="78" y="334" font-size="15" font-weight="700" fill="#1F4E8C" text-anchor="start">T0</text>
+<text x="78" y="368" font-size="32" font-weight="700" fill="#1A1A1A" text-anchor="start">Low</text>
+<text x="78" y="396" font-size="15" font-weight="400" fill="#5C5A55" text-anchor="start">A quick fact,</text>
+<text x="78" y="416" font-size="15" font-weight="400" fill="#5C5A55" text-anchor="start">a yes or a thanks</text>
+<text x="160" y="556" font-size="18" font-weight="700" fill="#1A1A1A" text-anchor="middle">Haiku</text>
+<path d="M280 500v80" fill="none" stroke="#C9C5BA" stroke-width="2"/>
+<rect x="280" y="245" width="200" height="185" fill="none" stroke="#1A1A1A" stroke-width="2"/>
+<rect x="280" y="245" width="200" height="8" fill="#1F4E8C"/>
+<text x="298" y="279" font-size="15" font-weight="700" fill="#1F4E8C" text-anchor="start">T1</text>
+<text x="298" y="313" font-size="32" font-weight="700" fill="#1A1A1A" text-anchor="start">Medium</text>
+<text x="298" y="341" font-size="15" font-weight="400" fill="#5C5A55" text-anchor="start">A small, clear edit</text>
+<text x="298" y="361" font-size="15" font-weight="400" fill="#5C5A55" text-anchor="start">with a test to run</text>
+<text x="380" y="556" font-size="18" font-weight="700" fill="#1A1A1A" text-anchor="middle">Sonnet</text>
+<path d="M500 500v80" fill="none" stroke="#C9C5BA" stroke-width="2"/>
+<rect x="500" y="190" width="200" height="240" fill="none" stroke="#1A1A1A" stroke-width="2"/>
+<rect x="500" y="190" width="200" height="8" fill="#1F4E8C"/>
+<text x="518" y="224" font-size="15" font-weight="700" fill="#1F4E8C" text-anchor="start">T2</text>
+<text x="518" y="258" font-size="32" font-weight="700" fill="#1A1A1A" text-anchor="start">High</text>
+<text x="518" y="286" font-size="15" font-weight="400" fill="#5C5A55" text-anchor="start">A feature across</text>
+<text x="518" y="306" font-size="15" font-weight="400" fill="#5C5A55" text-anchor="start">a few files</text>
+<text x="600" y="556" font-size="18" font-weight="700" fill="#1A1A1A" text-anchor="middle">Sonnet</text>
+<path d="M720 500v80" fill="none" stroke="#C9C5BA" stroke-width="2"/>
+<rect x="720" y="190" width="200" height="240" fill="none" stroke="#1A1A1A" stroke-width="2"/>
+<rect x="720" y="190" width="200" height="8" fill="#1F4E8C"/>
+<text x="738" y="224" font-size="15" font-weight="700" fill="#1F4E8C" text-anchor="start">T3</text>
+<text x="738" y="258" font-size="32" font-weight="700" fill="#1A1A1A" text-anchor="start">High</text>
+<text x="738" y="286" font-size="15" font-weight="400" fill="#5C5A55" text-anchor="start">Design, security,</text>
+<text x="738" y="306" font-size="15" font-weight="400" fill="#5C5A55" text-anchor="start">payments, migrations</text>
+<text x="820" y="556" font-size="18" font-weight="700" fill="#1A1A1A" text-anchor="middle">Opus</text>
+<path d="M940 500v80" fill="none" stroke="#C9C5BA" stroke-width="2"/>
+<rect x="940" y="130" width="200" height="300" fill="none" stroke="#1A1A1A" stroke-width="2"/>
+<rect x="940" y="130" width="200" height="8" fill="#1F4E8C"/>
+<text x="958" y="164" font-size="15" font-weight="700" fill="#1F4E8C" text-anchor="start">T4</text>
+<text x="958" y="198" font-size="32" font-weight="700" fill="#1A1A1A" text-anchor="start">Max</text>
+<text x="958" y="226" font-size="15" font-weight="400" fill="#5C5A55" text-anchor="start">A focused attempt</text>
+<text x="958" y="246" font-size="15" font-weight="400" fill="#5C5A55" text-anchor="start">has already failed</text>
+<text x="1040" y="556" font-size="18" font-weight="700" fill="#1A1A1A" text-anchor="middle">Opus</text>
+<rect x="60" y="446" width="1080" height="48" fill="#1F4E8C"/>
+<text x="600" y="476" font-size="18" font-weight="700" fill="#F6F4EE" text-anchor="middle">Your chat: the same model at every step. Only the effort changes.</text>
+<text x="60" y="524" font-size="14" font-weight="400" fill="#5C5A55" text-anchor="start">Subagents, when used, run on:</text>
 </svg>
