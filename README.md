@@ -1,6 +1,7 @@
 # Pilot Mode for Claude Code
 
 <p>
+  <a href="https://github.com/eliot117/pilot-mode/actions/workflows/test.yml"><img alt="Test status" src="https://github.com/eliot117/pilot-mode/actions/workflows/test.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-22d3ee"></a>
   <img alt="Version 0.13.0" src="https://img.shields.io/badge/version-0.13.0-fbbf24">
   <img alt="Claude Code 2.1.287 or later" src="https://img.shields.io/badge/Claude%20Code-2.1.287%2B-38bdf8">
@@ -89,7 +90,7 @@ There is nothing to turn on. Pilot Mode starts with every session after you inst
 
 **It never changes your chat's model.** See [What Pilot Mode can and cannot change](#what-pilot-mode-can-and-cannot-change).
 
-**Requires** Claude Code **2.1.287 or later** in the terminal. Mods are on by default from that version. The Desktop app needs 2.1.286 or later, and the VS Code extension needs 2.1.299 or later. Tested with Claude Code 2.1.318.
+**Requires** Claude Code **2.1.287 or later** in the terminal. Mods are on by default from that version. The Desktop app needs 2.1.286 or later, and the VS Code extension needs 2.1.299 or later. Tested with Claude Code 2.1.346.
 
 If you set `CLAUDE_CODE_ENABLE_FUNCTION_HOOKS` in an early build, remove it. Claude Code 2.1.287 and later ignores it.
 
