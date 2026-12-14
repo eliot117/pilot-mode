@@ -5,7 +5,11 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 ## [Unreleased]
 
 ### Changed
+- Diagrams: the ladder's effort boxes are all one size. The process diagram has shorter route labels and a drawn legend.
 - Diagrams: the ladder shows Haiku up to high. The process diagram has a Subagent and a Nested session box before the model pick, and the "next prompt" loop runs up the right side.
+- Diagrams: the ladder names the fourth effort "extra", the legend has no box, and the handoff line reads "spawn another AI agent".
+- Diagrams: each ladder column is a clear step taller than the last, by model cost. The prompt and run boxes share one colour, and the three judges share another.
+- Diagrams: the process diagram links a nested session back to the prompt, because it can spawn subagents.
 
 ## [0.18.0] - 2026-12-14
 
