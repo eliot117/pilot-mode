@@ -19,6 +19,7 @@ export const SUBCOMMANDS: { name: string; aliases: string[]; line: string }[] = 
   { name: 'setup', aliases: [], line: 'check that Pilot Mode is on, and show the next step' },
   { name: 'settings', aliases: [], line: 'the effective settings and where each comes from' },
   { name: 'debug', aliases: [], line: 'a report to paste in a bug issue, with no prompt text' },
+  { name: 'fable', aliases: [], line: 'let subagents use Fable when a task needs it: fable on | off' },
   { name: 'keepwarm', aliases: [], line: 'keep a big chat\'s cache warm: keepwarm <hours> | off' },
   { name: 'learn', aliases: [], line: 'run a learning pass now: learn | learn status' },
   { name: 'learned', aliases: ['insights'], line: 'what Pilot Mode learned from your use: learned | learned reset' },

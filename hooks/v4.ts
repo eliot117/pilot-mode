@@ -20,7 +20,7 @@ import type { EngineInterface } from 'claude-code'
 import type { LastRunSnap } from '../types/index.d.ts'
 import type { CacheState, Complexity, EffectiveRoute, Effort, Family, Mode, Owner, Risk, Route, Strategy, TaskEnvelope, Tier, TokenUsage } from './lib/types.ts'
 import { EFFORTS, maxRisk, tierRank } from './lib/types.ts'
-import { ANTHROPIC, familyOf, rowFor, usageUsd } from './lib/prices.ts'
+import { FABLE_RATE, isFable, ANTHROPIC, familyOf, rowFor, usageUsd } from './lib/prices.ts'
 import { addOverhead, addRequest, NO_SAVINGS, netOf, phaseOf, shareOf, type Savings } from './lib/savings.ts'
 import { isTask, JUDGE_SYSTEM, JUDGE_SYSTEM_V3, JUDGE_SYSTEM_V4, judgePrompt, parseJudge, parseOverride, type JudgeAnswer } from './lib/classify.ts'
 import { transitionOf } from './lib/transition.ts'
@@ -44,6 +44,7 @@ import { classifyOperation } from './lib/operations.ts'
 import { applyPins, commandChoice, readAppChoice, turnAxes, type Pins } from './lib/pins.ts'
 import { LANE_RULES, configRank, laneConfig, pickRank, type LanePick } from './lib/rules.ts'
 import { TIER_SYSTEM, applyTier, parseTier, tierPrompt, type TierPick } from './lib/subagent-tier.ts'
+import { FABLE_NOTE, fableNeeded, fableReply, fableSpawn } from './lib/fable.ts'
 import { guardTool, READ_ONLY_AGENTS, subagentBlocked } from './lib/guard.ts'
 import { BUDGET_STOP, clampGrep, clampRead, diagnosePrompt, DISCOVERY_REPORT, HAIKU_BUDGET, priorCoverage, validateReport } from './lib/workers.ts'
 import { decisionRecord, needRecord, nextSignal, outcomeRecord, requestRecord, shouldRotate, type NeedRecord } from './lib/records.ts'
@@ -273,6 +274,9 @@ const S = {
   // The bar's mode selector (hooks/ui): this session only, never written to config. loadV4 applies it over config.json
   // and userConfig and under PILOT_MODE_ROUTER; it is in the snapshot, so a settings reload keeps it.
   sessionMode: null as Mode | null,
+  // Fable (lib/fable.ts): allowed for this chat by /pilot-mode fable on; the task that already has its Fable subagent,
+  // and the task already told about it.
+  fableAllowed: false, fableTask: null as string | null, fableToldTask: null as string | null,
   // The request ledger for the UI: running sums of the prices pushRequest and the judges already compute.
   ledger: emptyLedger(),
   // Live savings against the model the session started on (lib/savings.ts). Read only by the UI.
@@ -477,7 +481,7 @@ async function spawnOutsidePilotMode($: EngineInterface, e: any, next: any) {
 
 // Persistence: a headless --resume or a plugin reload starts a new module, but the session's cache
 // and task do not reset. The routing state is saved per session after each turn and read back once.
-const SNAPSHOT_KEYS = ['sessionMode', 'ledger', 'lastAuto', 'taskDecision', 'decidedPlanMode', 'lastRisk', 'lastEffective', 'appEffort', 'appModel', 'sessionModel', 'home', 'oneModel', 'oneEffort', 'holdBack', 'judgeRiskTask', 'inadequate', 'haikuOutUntilCompaction', 'planExited', 'signalMode', 'lastWorkBand', 'workStage', 'breakers', 'failures', 'signalErrorAt', 'effortUnsupported', 'current', 'cache', 'envelope', 'votes', 'requestsSinceSwitch', 'verifiedSinceSwitch', 'lastSummary', 'taskSeq', 'warm', 'stayUp', 'redoFloor', 'planMode', 'switchesThisTask', 'dropped', 'rent', 'lastDemand', 'stage', 'consulted', 'pending', 'compactedPending', 'basePrefix', 'compactedAt', 'lastMessageCount', 'consultCounts', 'resolvedCounts', 'signalSeq', 'signalCompactAt', 'compactHookSeen', 'toldUserTier', 'editedSinceCheck', 'lastCheck', 'obligations', 'obligationsTask', 'completionBlocks', 'completionState', 'taskUsd', 'budgetTold', 'rescues', 'rescueBrief', 'editsSeen', 'stopMark', 'baseline', 'watchdogFired', 'stopHeld', 'prefixAtFirstEdit', 'contextHandled', 'priceStepNoted', 'savings', 'taskExp', 'lanePick', 'laneWork'] as const
+const SNAPSHOT_KEYS = ['sessionMode', 'fableAllowed', 'fableTask', 'fableToldTask', 'ledger', 'lastAuto', 'taskDecision', 'decidedPlanMode', 'lastRisk', 'lastEffective', 'appEffort', 'appModel', 'sessionModel', 'home', 'oneModel', 'oneEffort', 'holdBack', 'judgeRiskTask', 'inadequate', 'haikuOutUntilCompaction', 'planExited', 'signalMode', 'lastWorkBand', 'workStage', 'breakers', 'failures', 'signalErrorAt', 'effortUnsupported', 'current', 'cache', 'envelope', 'votes', 'requestsSinceSwitch', 'verifiedSinceSwitch', 'lastSummary', 'taskSeq', 'warm', 'stayUp', 'redoFloor', 'planMode', 'switchesThisTask', 'dropped', 'rent', 'lastDemand', 'stage', 'consulted', 'pending', 'compactedPending', 'basePrefix', 'compactedAt', 'lastMessageCount', 'consultCounts', 'resolvedCounts', 'signalSeq', 'signalCompactAt', 'compactHookSeen', 'toldUserTier', 'editedSinceCheck', 'lastCheck', 'obligations', 'obligationsTask', 'completionBlocks', 'completionState', 'taskUsd', 'budgetTold', 'rescues', 'rescueBrief', 'editsSeen', 'stopMark', 'baseline', 'watchdogFired', 'stopHeld', 'prefixAtFirstEdit', 'contextHandled', 'priceStepNoted', 'savings', 'taskExp', 'lanePick', 'laneWork'] as const
 async function restore($: EngineInterface) {
   S.restored = true
   try { S.sessionId = await sid($) } catch {}
@@ -1824,7 +1828,11 @@ export async function v4PromptSubmit($: EngineInterface, e: any, next: any) {
   // Task state: with guidance, or after a reset in the middle of a task (compaction, reload); never as
   // overhead on an ordinary new task.
   const state = d.contextNote && (guide || !d.newTask) ? d.contextNote : null
-  const parts = [header, state, S.ladderNote].filter(Boolean) as string[]
+  // Fable, when the person allowed it and the judge said this task needs it: ask for one Fable subagent. Once a task,
+  // and never when the chat itself already runs Fable.
+  const fable = S.fableAllowed && fableNeeded(S.lastAuto, env.taskId) && S.fableToldTask !== env.taskId && !isFable(S.appModel ?? S.sessionModel ?? '') ? FABLE_NOTE : null
+  if (fable) { S.fableToldTask = env.taskId; $.ui.toast('Pilot Mode: this task needs Fable. Asking for one Fable subagent; your chat keeps its model.') }
+  const parts = [header, state, fable, S.ladderNote].filter(Boolean) as string[]
   S.ladderNote = null
   if (state) {
     S.lastSummary = summaryOf(env); S.envelope = { ...env, injectedRevision: env.revision }
@@ -1870,8 +1878,8 @@ function usageOf(u: any, subagent = false): TokenUsage {
   return { input: u.input_tokens ?? 0, output: u.output_tokens ?? 0, cacheRead: u.cache_read_input_tokens ?? 0, cacheWrite5m: w5m, cacheWrite1h: w1h }
 }
 function usdOf(model: string, u: TokenUsage) {
-  const fam = familyOf(model) ?? 'sonnet'
-  return { value: round6(usageUsd(u, prices().rates[fam])), basis: 'measured' as const, source: `${prices().provider} ${prices().checkedAt}` }
+  const rate = isFable(model) ? FABLE_RATE : prices().rates[familyOf(model) ?? 'sonnet']
+  return { value: round6(usageUsd(u, rate)), basis: 'measured' as const, source: `${prices().provider} ${prices().checkedAt}` }
 }
 
 type RequestApplication = { requested: Effort | null; effective: Effort; legalAt: string; deferred: boolean }
@@ -1908,7 +1916,7 @@ export async function* v4TurnStep($: EngineInterface, e: any, next: any): AsyncG
     if (!w || S.mode !== 'auto') {
       // A routed subagent (general-purpose on Sonnet) gets the task's effort; every subagent request in
       // an active session goes into the ledger with the engine's final usage.
-      const routedEffort = S.mode === 'auto' && (a?.routed || a?.judged) && a.effort && takesEffort(e.model) ? pinnedEffort() ?? a.effort : undefined
+      const routedEffort = S.mode === 'auto' && (a?.routed || a?.judged) && a.effort && (takesEffort(e.model) || isFable(String(e.model))) ? pinnedEffort() ?? a.effort : undefined
       const res = yield* next(routedEffort ? { ...e, effort: routedEffort } : e)
       if (S.mode !== 'off' && (w || a || (await activeV4($)))) {
         pushRequest(e, { model: e.model, effort: routedEffort ?? e.effort }, a?.routed ? 'subagent-policy' : 'app', !!routedEffort, a ? `subagent ${a.type}` : 'subagent', res, await now($))
@@ -2231,6 +2239,19 @@ export async function v4AgentSpawn($: EngineInterface, e: any, next: any) {
       noteAgent(res, { ...e, subagentType: 'pilot-mode:explorer' }, 'haiku', true, hp?.effort ?? 'medium')
       if (hp) S.records.push({ v: 1, kind: 'spawn', at: await now($), sessionId: S.sessionId, taskId: S.envelope?.taskId ?? 'none', type: 'pilot-mode:explorer', to: 'haiku', effort: hp.effort, why: hp.why, agentId: res.agentId })
     }
+    return res
+  }
+  // A Fable subagent the model asked for counts as this task's one. Then the mod's own Fable route (lib/fable.ts).
+  if (S.fableAllowed && e.model && isFable(e.model)) S.fableTask = S.envelope?.taskId ?? null
+  const fb = fableSpawn({ allowed: S.fableAllowed, last: S.lastAuto, taskId: S.envelope?.taskId, usedTask: S.fableTask, type: e.subagentType, explicitModel: e.model, workflow: !!e.workflow, prompt: String(e.prompt ?? '') })
+  if (fb) {
+    S.fableTask = S.envelope!.taskId // before the await: parallel spawns must not each take it
+    const res = await next({ ...e, model: 'fable' })
+    if (res?.agentId) S.agents.set(res.agentId, { type: e.subagentType, effort: fb.effort, routed: true })
+    noteAgent(res, e, 'fable', true, fb.effort)
+    const at = await now($)
+    S.records.push({ v: 1, kind: 'spawn', at, sessionId: S.sessionId, taskId: S.envelope!.taskId, type: e.subagentType, from: e.parentModel ?? null, to: 'fable', effort: fb.effort, why: 'the judge said this task needs Fable', agentId: res?.agentId })
+    if (res?.agentId) S.records.push({ v: 1, kind: 'agent', at, sessionId: S.sessionId, taskId: S.envelope!.taskId, type: e.subagentType, agentId: res.agentId })
     return res
   }
   // Built-in general-purpose subagents of an Opus session run on Sonnet at the task's effort. Task risk raises that.
@@ -3283,7 +3304,7 @@ export async function v4Reflect($: EngineInterface, system: string, digest: stri
 }
 export const v4Config = () => S.cfg as unknown as { reflect: 'auto' | 'manual' | 'off'; reflectIdleMin: number; reflectModel: boolean }
 export async function v4ResetLearned($: EngineInterface) { S.learned = EMPTY_LEARNED; S.rulebook = EMPTY_RULEBOOK; await fsWrite($, await rulebookFile($), JSON.stringify(EMPTY_RULEBOOK)).catch(() => {}); await fsWrite($, await learnedFile($), JSON.stringify(EMPTY_LEARNED)).catch(() => {}) }
-export function v4Rate(model: string | null) { return prices().rates[familyOf(model ?? '') ?? 'sonnet'] }
+export function v4Rate(model: string | null) { return isFable(model ?? '') ? FABLE_RATE : prices().rates[familyOf(model ?? '') ?? 'sonnet'] }
 export function v4NoteCache(rec: Record<string, unknown>) { S.records.push({ v: 1, sessionId: S.sessionId, ...rec }) }
 
 export function v4Snapshot(sessionModel: string | null, now: number): RouterSnap {
@@ -3313,6 +3334,18 @@ export function v4Snapshot(sessionModel: string | null, now: number): RouterSnap
 
 // setSessionMode: the bar's on/off switch, for this session only (never written to config). 'off' stops routing here;
 // null returns to the configured mode. Restores first, so a reloaded module never saves fresh state over the snapshot.
+// fableCommand serves `/pilot-mode fable [on|off|status]`. It holds for this chat.
+export async function fableCommand($: EngineInterface, rest: string): Promise<string> {
+  try { if (!S.restored) { S.sessionId = await sid($); await restore($) } } catch {}
+  const r = fableReply(rest, S.fableAllowed)
+  if (r.set !== null) {
+    S.fableAllowed = r.set
+    S.fableTask = null; S.fableToldTask = null
+    if (S.restored) await persist($)
+  }
+  return r.text
+}
+
 export async function setSessionMode($: EngineInterface, m: Mode | null) {
   try { if (!S.restored) { S.sessionId = await sid($); await restore($) } } catch {}
   S.sessionMode = m
@@ -3344,7 +3377,7 @@ function freshSession() {
     warm: {}, turnRequests: new Map(), stayUp: 0, redoFloor: null, heldRoute: null, planMode: false, planExited: false, editLog: [],
     learned: EMPTY_LEARNED, learnedTold: undefined, gatedReads: [], consulted: [], consultCounts: {}, consultMs: [], consultLog: [], taskPrompts: [], forkRuns: new Map(), bashEdits: 0, baseline: [], resolvedCounts: {}, switchesThisTask: 0, dropped: {}, rent: null, lastDemand: null, stage: 'implement', workStage: 'implement', verifiedAfterPlan: false, judgedThisStage: false,
     compactedPending: false, requestsInPrompt: 0, basePrefix: 0, compactedAt: 0, basePrefixMeasured: false, lastMessageCount: 0, workflowPending: null, workflowRanTask: undefined,
-    signalSeq: 0, signalCompactAt: 0, compactHookSeen: false, toldUserTier: false, sessionMode: null, ledger: emptyLedger(), savings: NO_SAVINGS,
+    signalSeq: 0, signalCompactAt: 0, compactHookSeen: false, toldUserTier: false, sessionMode: null, fableAllowed: false, fableTask: null, fableToldTask: null, ledger: emptyLedger(), savings: NO_SAVINGS,
     judgeBreaker: {}, lastAuto: null, verdictCache: {}, taskDecision: null, decidedPlanMode: false, lastRisk: 'none', newInput: false, lastEffective: null, appEffort: undefined, appModel: undefined, sessionModel: undefined, home: undefined, oneModel: null, oneEffort: null, holdBack: null, restoring: null, turnOverride: null, lanePick: null, laneWork: null, unroutable: false, appPlan: false, ladderNote: null, stopMark: null, editsSeen: 0, taskUsd: 0, budgetTold: false, rescues: {}, rescueBrief: null, watchdogFired: false, stopHeld: false, prefixAtFirstEdit: null, contextHandled: false, priceStepNoted: false, lastMain: null, taskCauses: [], lastRecoveryAt: null, judgeRiskTask: undefined,
     preflight: undefined, breakers: {}, lastNoResponse: null, failures: [], pendingErrors: [], signalErrorAt: 0, signalMode: '', compactionPricedAt: 0, haikuOutUntilCompaction: false, lastWorkBand: undefined, effortUnsupported: false, thinkingRisk: false, toldErrorClass: '', toldBreaker: false, firstPrefixSaved: false, inadequate: null, toldInadequateTask: '',
   }

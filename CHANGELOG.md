@@ -4,6 +4,17 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-14
+
+### Added
+
+- `/pilot-mode fable on|off|status`: allow Fable for one chat. When the routing judge says a task needs Fable, one subagent of that task runs on it. The chat's own model is never changed.
+- The effort ladder shows all five efforts of all four models, and the flow diagram is redrawn.
+
+### Fixed
+
+- A Fable request is priced at Fable's own rate, not Sonnet's.
+
 ## [0.13.0] - 2026-12-14
 
 ### Changed

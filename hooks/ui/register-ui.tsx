@@ -15,6 +15,7 @@ import { drawAlert, drawBar, drawHistory, drawUsageBar, type Ctx } from './bar.t
 import { detailsText } from './details.tsx'
 import * as cmd from './commands.ts'
 import { switchMod, toggleRouting } from './switch.ts'
+import { fableCommand } from '../v4.ts'
 import type { View } from '../../types/index.d.ts'
 
 type On = Parameters<Register>[0]
@@ -99,6 +100,7 @@ export function registerUi(on: On) {
         case 'details': return { text: `${head}\n${detailsText(v, now)}` }
         case 'setup': return { text: cmd.setupText(v, await cFacts($)) }
         case 'settings': return { text: cmd.settingsText(v, await cFacts($)) }
+        case 'fable': return { text: await fableCommand($, rest) }
         case 'keepwarm': return { text: await keepWarmCommand($, rest) }
         case 'learned': return { text: await learnedCommand($, rest) }
         case 'learn': return { text: await learnNowCommand($, rest) }

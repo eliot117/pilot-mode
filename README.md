@@ -3,7 +3,7 @@
 <p>
   <a href="https://github.com/eliot117/pilot-mode/actions/workflows/test.yml"><img alt="Test status" src="https://github.com/eliot117/pilot-mode/actions/workflows/test.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-22d3ee"></a>
-  <img alt="Version 0.13.0" src="https://img.shields.io/badge/version-0.13.0-fbbf24">
+  <img alt="Version 0.14.0" src="https://img.shields.io/badge/version-0.14.0-fbbf24">
   <img alt="Claude Code 2.1.287 or later" src="https://img.shields.io/badge/Claude%20Code-2.1.287%2B-38bdf8">
 </p>
 
@@ -170,8 +170,12 @@ To change this, put a `config.json` in the plugin data directory (see Settings),
 Every prompt takes the cheapest route that is still adequate. Code sets a floor for risky work, and the judge never lowers it. In your chat the ladder sets the effort; its model steps apply to subagents.
 
 <p align="center">
-  <img src="docs/readme/ladder.svg" alt="The ladder: T0 Haiku low, T1 Sonnet medium, T2 Sonnet high, T3 Opus high, T4 Opus max" width="100%">
+  <img src="docs/readme/ladder.svg" alt="The ladder: Haiku, Sonnet, Opus and Fable, each at low, medium, high, xhigh and max effort. The usual stops are T0 Haiku low, T1 Sonnet medium, T2 Sonnet high, T3 Opus high and T4 Opus max. Fable is off until you allow it." width="100%">
 </p>
+
+### Fable, only if you allow it
+
+Fable costs about twice as much as Opus, so it is off in every new chat. `/pilot-mode fable on` allows it for that chat. When the routing judge then says a task needs Fable, Pilot Mode asks your chat to hand the hardest part to one subagent, and runs that subagent on Fable: one per task, never a workflow agent or a read-only search. **Your chat keeps its own model.** `/pilot-mode fable off` turns it off again, and `/clear` does too. This needs the `auto` policy, which is the shipped one.
 
 ## What the bar shows
 
@@ -206,7 +210,7 @@ Source: [Mods overview, where mods run](https://code.claude.com/docs/en/plugins/
 ## How it works
 
 <p align="center">
-  <img src="docs/readme/flow.svg" alt="Flow of a prompt: two Haiku judges and a code risk floor set the effort, your chat keeps its model, then one of four paths runs: answer, edit and test, edit and independent review, or explorer, architect, implementer, verifier and reviewer subagents" width="100%">
+  <img src="docs/readme/flow.svg" alt="Flow of a prompt: two Haiku judges and a code risk floor set the effort, your chat keeps its model, then one of four paths runs: answer, edit and test, edit and independent review, or explorer, architect, implementer, verifier and reviewer subagents. A Fable subagent joins only when you allowed it and the task needs it." width="100%">
 </p>
 
 Each prompt takes one of four paths:
@@ -291,6 +295,7 @@ Type `/pilot-mode` and a subcommand. With no subcommand, you get the bar as text
 | `/pilot-mode on` | Turn routing on for this session. |
 | `/pilot-mode off` | Turn routing off for this session. `/model` and `/effort` behave as usual and stay. Nothing is written to your settings. |
 | `/pilot-mode setup` | A live checklist: mod loaded, router on, activation, routing mode, bar shown. It ends with the one next step. |
+| `/pilot-mode fable on` (or `off`, `status`) | Let this chat's hardest tasks use one Fable subagent. Off by default. Your chat keeps its model. |
 | `/pilot-mode settings` | The settings in force, and where to change each one. |
 | `/pilot-mode learn` (or `learn status`) | Run a learning pass now: find the gaps in your usage, ask Haiku what to test next, and set the next experiments. |
 | `/pilot-mode learned` (or `learned import`, `learned reset`) | What Pilot Mode learned from your own use: your idle-time odds by chat size, what keep-warm pings cost and saved, the race between the simple and the habits rule, and the route memory with its control group. `import` lets it read your own transcripts; `reset` clears it all. |

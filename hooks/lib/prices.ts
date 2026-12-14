@@ -22,6 +22,10 @@ export const ANTHROPIC: PriceRow = {
   },
 }
 
+// Fable is not one of the routed families (lib/fable.ts sends it subagents only), so it has its own rate.
+export const FABLE_RATE: Rate = { input: 8, output: 40, cacheReadX: 0.025 }
+export const isFable = (model: string) => /fable/i.test(model)
+
 export const familyOf = (model: string): Family | null =>
   /haiku/i.test(model) ? 'haiku' : /sonnet/i.test(model) ? 'sonnet' : /opus/i.test(model) ? 'opus' : null
 
