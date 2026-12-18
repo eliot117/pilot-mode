@@ -5,6 +5,7 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 ## [Unreleased]
 
 ### Changed
+- README: a screenshot of the bar with a helper line above the chat's own rows.
 - Diagrams: the ladder's effort boxes are all one size. The process diagram has shorter route labels and a drawn legend.
 - Diagrams: the ladder shows Haiku up to high. The process diagram has a Subagent and a Nested session box before the model pick, and the "next prompt" loop runs up the right side.
 - Diagrams: the ladder names the fourth effort "extra", the legend has no box, and the handoff line reads "spawn another AI agent".

@@ -204,6 +204,10 @@ One quiet line above the prompt, in your theme's colors. It reports what actuall
 
 The model and effort are those of the helper's latest request. The tokens are its total so far, cache reads included. A nested session runs on its own, so its line keeps the model and effort it started with, and its tokens are not visible from here. A finished subagent leaves the list at your next task. With more than 8 helpers, the newest 8 are shown.
 
+<p align="center">
+  <img src="docs/readme/bar-helpers.png" alt="The bar in the Claude app: one helper line, pilot-mode:reviewer on Opus 5.5 at High effort with 288k tokens, above a divider. Under the divider are the chat's own model and effort rows, led by Sonnet 5.5 at High." width="100%">
+</p>
+
 `PILOT_MODE_UI=off` hides the bar. `/pilot-mode details` prints the same facts as text, and `/pilot-mode help` lists the commands.
 
 ## Where Pilot Mode runs
