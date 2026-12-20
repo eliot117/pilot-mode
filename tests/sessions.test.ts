@@ -122,6 +122,19 @@ describe('the helper lines', () => {
     expect(own > divider).toBe(true) // this chat's model and effort rows sit under the divider
   })
 
+  test('a helper line names the exact agent type, never the task description', () => {
+    const at = (type: string, label: string | null) => ({ type, model: 'claude-sonnet-5-5', effort: 'medium', tokens: 5000, label })
+    const lines = helperLines({ router: { helpers: [
+      at('general-purpose', 'tidy the importer'), at('pilot-mode:explorer', 'look around'), at('Explore', 'find the config'),
+      at('nested session', 'notes'), at('nested session', null),
+    ] } } as never)
+    expect(lines[0]).toBe('🤖 general-purpose · Sonnet 5.5 · Medium · 5k tok')
+    expect(lines[1]).toBe('🤖 pilot-mode:explorer · Sonnet 5.5 · Medium · 5k tok')
+    expect(lines[2]).toBe('🤖 Explore · Sonnet 5.5 · Medium · 5k tok')
+    expect(lines[3]).toBe('🤖 notes · Sonnet 5.5 · Medium · 5k tok') // a nested session has no agent type: its own title
+    expect(lines[4]).toBe('🤖 nested session · Sonnet 5.5 · Medium · 5k tok')
+  })
+
   test('a wide fan-out draws the newest lines and counts the rest', () => {
     const helpers = Array.from({ length: 11 }, (_, i) => ({ type: 'Explore', model: 'claude-haiku-5-5', effort: 'low', tokens: i * 1000, label: null }))
     const lines = helperLines({ router: { helpers } } as never)

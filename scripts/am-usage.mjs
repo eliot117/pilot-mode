@@ -146,7 +146,7 @@ for (const [file, kind] of [[mainFile, 'main'], ...subFiles.map((f) => [f, 'sub'
     })
   }
   sources.push({
-    source: kind === 'main' ? 'main conversation' : [meta.agentType, meta.workflowPhase, meta.description].filter(Boolean).join(' / ') || path.basename(file),
+    source: kind === 'main' ? 'main conversation' : meta.agentType || path.basename(file), // the exact agent type; phase and description are in --trace
     models: Object.keys(models).join(', '),
     calls: msgs.length,
     durationS: first && last ? Math.round((Date.parse(last) - Date.parse(first)) / 1000) : null,

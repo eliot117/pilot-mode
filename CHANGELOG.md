@@ -4,6 +4,11 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+## [0.18.1] - 2026-12-20
+
+### Fixed
+- Every place that names a subagent now uses its exact agent type. The helper rows no longer swap in the task description for a `general-purpose` agent, and the usage report's source column no longer adds the phase and description after the type (they stay in `--trace`). A nested session still shows its own title, since it has no agent type.
+
 ### Changed
 - README: a screenshot of the bar with a helper line above the chat's own rows.
 - Diagrams: the ladder's effort boxes are all one size. The process diagram has shorter route labels and a drawn legend.

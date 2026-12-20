@@ -5,8 +5,9 @@ import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 
-const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..')
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const USAGE = path.join(ROOT, 'scripts', 'am-usage.mjs')
 
 const line = (id, model, usage, ts) => JSON.stringify({ type: 'assistant', timestamp: ts, message: { id, model, usage, content: [{ type: 'text', text: 'SECRET PROMPT TEXT' }] } })
@@ -52,6 +53,14 @@ test('--trace text output marks unknown values', () => {
   const r = spawnSync(process.execPath, [USAGE, sid, '--trace'], { env: { ...process.env, CLAUDE_CONFIG_DIR: config }, encoding: 'utf8' })
   assert.equal(r.status, 0, r.stderr)
   assert.match(r.stdout, /\| Plan \| pilot-mode:architect \| plan \| claude-opus-5-5 \| 1 \| 3 \| 1,000 \| unknown \| unknown \|/)
+})
+
+test('the source column names a subagent by its exact agent type, without phase or description', () => {
+  const { config, sid } = fixture()
+  const r = spawnSync(process.execPath, [USAGE, sid], { env: { ...process.env, CLAUDE_CONFIG_DIR: config }, encoding: 'utf8' })
+  assert.equal(r.status, 0, r.stderr)
+  assert.match(r.stdout, /\| pilot-mode:architect \| claude-opus-5-5 \|/)
+  assert.doesNotMatch(r.stdout, /pilot-mode:architect \//, 'no phase or description after the type')
 })
 
 test('--routes: per-request routes with transcript confirmation, no prompt text', () => {

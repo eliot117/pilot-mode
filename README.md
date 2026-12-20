@@ -3,7 +3,7 @@
 <p>
   <a href="https://github.com/eliot117/pilot-mode/actions/workflows/test.yml"><img alt="Test status" src="https://github.com/eliot117/pilot-mode/actions/workflows/test.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-22d3ee"></a>
-  <img alt="Version 0.18.0" src="https://img.shields.io/badge/version-0.18.0-fbbf24">
+  <img alt="Version 0.18.1" src="https://img.shields.io/badge/version-0.18.1-fbbf24">
   <img alt="Claude Code 2.1.287 or later" src="https://img.shields.io/badge/Claude%20Code-2.1.287%2B-38bdf8">
 </p>
 
@@ -195,7 +195,7 @@ One quiet line above the prompt, in your theme's colors. It reports what actuall
 | **Auto** | Switches routing on or off for this session. |
 | **⚙** | Settings. |
 
-**Helper lines.** When your chat starts a subagent or a nested session, each one gets a line under its full name. A divider follows, with this chat's own model and effort under it:
+**Helper lines.** When your chat starts a subagent or a nested session, each one gets a line under its exact agent type, such as `pilot-mode:explorer` or `general-purpose`, with no nickname or task text added. A nested session has no agent type, so its line shows its own title. A divider follows, with this chat's own model and effort under it:
 
 ```
 🤖 pilot-mode:implementer · Sonnet 5.5 · Medium · 48k tok
