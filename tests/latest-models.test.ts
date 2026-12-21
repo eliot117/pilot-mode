@@ -51,4 +51,50 @@ describe('the newest model of each family', () => {
     await $.agent.spawn({ subagentType: 'pilot-mode:reviewer', prompt: 'review it', model: 'opus' } as never)
     expect(h.spawned.at(-1).model).toBe('opus')
   })
+
+  test('a found model that stops answering is dropped at the next daily check', async ($, on) => {
+    const released = [...NEW]
+    const h = harness(on, setup({ released }) as never)
+    const spawned = async () => {
+      await h.submit($, 'tidy the importer notes')
+      await h.clock.advance(1)
+      await $.agent.spawn({ subagentType: 'general-purpose', prompt: 'look', model: 'opus' } as never)
+      return h.spawned.at(-1).model
+    }
+    expect(await spawned()).toBe('claude-opus-5-6')
+    released.shift()
+    await h.clock.advance(25 * 3_600_000)
+    expect(await spawned()).toBe('opus')
+    released.push('claude-opus-5-7')
+    await h.clock.advance(25 * 3_600_000)
+    expect(await spawned()).toBe('claude-opus-5-7')
+  })
+
+  test('a stored find is used on the Anthropic API only', async ($, on) => {
+    const h = harness(on, setup({ stored: { 'latest-models': { at: 1, models: { opus: 'claude-opus-5-6' } } }, env: { CLAUDE_CODE_USE_BEDROCK: '1' }, config: { activation: 'always', allowUnverifiedProviders: true } }) as never)
+    await h.submit($, 'tidy the importer notes')
+    await h.clock.advance(1)
+    await $.agent.spawn({ subagentType: 'general-purpose', prompt: 'look', model: 'opus' } as never)
+    expect(h.spawned.at(-1).model).toBe('opus')
+    expect(h.probed).toEqual([])
+  })
+
+  for (const [word, end, name] of [
+    ['haiku', 'claude-sonnet-5-5', 'a refused switch keeps the return of a one-task pick'],
+    ['claude-opus-5-5', 'claude-opus-5-5', 'naming the model of a one-task pick keeps the chat on it'],
+  ]) {
+    test(name, async ($, on) => {
+      const h = harness(on, setup({ model: 'claude-sonnet-5-5' }) as never)
+      await h.command($, 'model', 'claude-opus-5-5')
+      h.failModelCommand(true)
+      await h.command($, 'pilot-mode', word)
+      await h.clock.advance(1)
+      h.failModelCommand(false)
+      await h.submit($, 'tidy the importer notes')
+      await h.step($, h.sessionNow(), undefined, { turnId: 't1' })
+      await $.turn.complete({ turnId: 't1', reason: 'answer', answer: 'done' } as never)
+      await h.clock.advance(1)
+      expect(h.sessionNow()).toBe(end)
+    })
+  }
 })

@@ -33,7 +33,7 @@ import { DEFAULT_PARAMS } from './lib/policy.ts'
 import { continuity, noteDrop, observedDrop } from './lib/continuity.ts'
 import { accrueRent, type Rent } from './lib/rent.ts'
 import { DEFAULT_LADDER, resolve, routeFor } from './lib/authority.ts'
-import { CHECK_EVERY_MS, LATEST, PROBE_SYSTEM, candidates, modelWord, newest, newestSpawn, setLatest } from './lib/latest.ts'
+import { CHECK_EVERY_MS, LATEST, PROBE_SYSTEM, candidates, drop, found, modelWord, newest, newestSpawn, setLatest } from './lib/latest.ts'
 import { choose, consultOrSwitch, workFromFiles, workflowValue, type StrategyChoice, type WorkflowValue } from './lib/strategy.ts'
 import { compactInstructions, injection, isBoundary, newEnvelope, observe, requireReview, summaryOf, withReview } from './lib/envelope.ts'
 import { assessCompletion, blockReason, extractObligations, observeRun, publicObligations, reopen, type CommandRun, type CompletionGate, type CompletionState, type Obligation } from './lib/completion.ts'
@@ -323,7 +323,7 @@ async function loadV4($: EngineInterface) {
   S.provider = providerOf(penv)
   try {
     const seen = (await sGet($, LATEST_KEY)) as { at?: number; models?: Record<Family, string> } | null
-    if (!latestRun) { latestAt = typeof seen?.at === 'number' ? seen.at : null; setLatest(seen?.models, (S.cfg as any).latestModels) }
+    if (!latestRun) { latestAt = typeof seen?.at === 'number' ? seen.at : null; setLatest(S.provider === 'anthropic' ? seen?.models : null, (S.cfg as any).latestModels) }
   } catch { if (!latestRun) setLatest(null, (S.cfg as any).latestModels) }
   const signalsEnv = String((await safe($.env.get('PILOT_MODE_SIGNALS'))) ?? '').trim().toLowerCase()
   S.signalsOn = (S.cfg as any).signals !== false && !['off', '0', 'false'].includes(signalsEnv)
@@ -3425,8 +3425,8 @@ export async function modelCommand($: EngineInterface, word: string): Promise<st
   const before = (await sessionModel($).catch(() => '') || '').trim()
   const id = w.id ?? LATEST[w.family] + (/\[[^\]]*\]$/.exec(before)?.[0] ?? '')
   const effort = S.mode === 'auto' ? 'Pilot Mode still sets the effort.' : 'Routing is off here: /pilot-mode on lets Pilot Mode set the effort.'
-  dropPicks()
-  if (before !== id) {
+  if (before === id) { dropPicks(); S.home = id }
+  else {
     S.restoring = id // the switch event this causes is ours, not a one-task pick
     // A command a turn waits on is refused, so it runs right after this one.
     $.clock.after(0, () => { void keepModel($, id, before) })
@@ -3441,16 +3441,17 @@ async function keepModel($: EngineInterface, id: string, before: string) {
     await $.command.run({ command: 'model', args: id })
     done = sameModel((await sessionModel($)).trim(), id)
   } catch { /* told below */ }
-  if (done) { S.sessionModel = id; S.home = id; S.appModel = undefined; S.appEffort = undefined }
+  if (done) { dropPicks(); S.sessionModel = id; S.home = id; S.appModel = undefined; S.appEffort = undefined }
   else {
-    S.restoring = null
+    S.restoring = null // a one-task pick still waiting keeps its return
     $.ui.toast(`Pilot Mode: Claude Code did not switch to ${id}; the chat stays on ${before || 'its model'}. Type /pilot-mode off, then /model ${id}, then /pilot-mode on.`)
   }
   await persist($)
   await publish($)
 }
 
-// refreshLatest looks for newer models about once a day (lib/latest.ts). An unknown id is refused without a charge. A
+// refreshLatest looks for newer models about once a day (lib/latest.ts), and asks the found id again. An unknown id is
+// refused without a charge. A found id refused with 403 or 404 goes back to the baseline; any other failure keeps it. A
 // reply that is no clear yes or no (offline, overloaded) is asked again after an hour.
 const LATEST_KEY = 'latest-models'
 let latestAt: number | null = null // the last check; null: never
@@ -3462,21 +3463,23 @@ async function refreshLatest($: EngineInterface): Promise<void> {
   if (!latestDue(at)) return
   latestRun = (async () => {
     let unsure = false
-    const answers = async (family: Family, id: string) => {
+    const answers = async (family: Family, id: string): Promise<'yes' | 'no' | 'gone'> => {
       const r: any = await $.model.complete({ model: id, system: PROBE_SYSTEM, prompt: 'ok?', maxTokens: 16, effort: 'low', timeoutMs: 8000 }).catch(() => null)
       if (r?.isAnswered) {
         const tokens = usageOf(r.usage)
         S.records.push({ v: 1, kind: 'model-call', purpose: 'latest-check', at, sessionId: S.sessionId, ok: true, model: r.usage?.model ?? id, usage: tokens, usd: { value: round6(usageUsd(tokens, rowFor(S.provider).rates[family])), basis: 'measured', source: 'usage at list price' } })
-        return !r.usage?.model || String(r.usage.model).startsWith(id) // a fallback's answer is no yes
+        return !r.usage?.model || String(r.usage.model).startsWith(id) ? 'yes' : 'no' // a fallback's answer is no yes
       }
       if (![400, 403, 404].includes(r?.status)) unsure = true
-      return false
+      return [403, 404].includes(r?.status) ? 'gone' : 'no'
     }
     await Promise.all((Object.keys(LATEST) as Family[]).map(async (f) => {
+      const old = found(f)
+      if (old && (await answers(f, old)) === 'gone') drop(f)
       for (let round = 0; round < 3; round++) {
         const ids = candidates(f)
         const yes = await Promise.all(ids.map((id) => answers(f, id)))
-        const hit = ids.find((_, i) => yes[i])
+        const hit = ids.find((_, i) => yes[i] === 'yes')
         if (!hit) return
         LATEST[f] = hit
       }

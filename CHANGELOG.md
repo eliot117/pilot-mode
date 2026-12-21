@@ -6,8 +6,8 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ### Added
 
-- `/pilot-mode <model>` keeps the chat on a model for the whole session, with routing on: `sonnet`, `opus`, `haiku` (the newest of the family) or a full model id.
-- Pilot Mode uses the newest version of each family. It checks about once a day whether a newer version answers on your account. `latestModels` in `config.json` holds a family on one version.
+- `/pilot-mode <model>` keeps the chat on a model for the whole session, with routing on: `sonnet`, `opus`, `haiku` (the newest of the family) or a full id of one. Fable is not covered.
+- Pilot Mode uses the newest version of each family. It checks about once a day whether a newer version answers on your account, and goes back when a version stops answering. `latestModels` in `config.json` holds a family on one version.
 
 ### Fixed
 

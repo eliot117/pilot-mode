@@ -1,7 +1,7 @@
 import { afterEach, test } from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
-import { AGENT_FAMILY, LATEST, candidates, modelWord, newest, newestSpawn, setLatest, since55 } from '../hooks/lib/latest.ts'
+import { AGENT_FAMILY, LATEST, candidates, drop, found, modelWord, newest, newestSpawn, setLatest, since55 } from '../hooks/lib/latest.ts'
 import { DEFAULT_LADDER } from '../hooks/lib/authority.ts'
 import { takesEffort } from '../hooks/lib/effort.ts'
 import { effortSharesCache } from '../hooks/lib/mode.ts'
@@ -23,6 +23,14 @@ test('a held family keeps its id and is never checked', () => {
   assert.deepEqual(candidates('opus'), [])
   assert.equal(newest('opus'), 'claude-opus-5-5')
   assert.deepEqual(candidates('sonnet'), ['claude-sonnet-6', 'claude-sonnet-5-8', 'claude-sonnet-5-7'])
+})
+
+test('a found id is asked again and can be dropped; a baseline or held id is not', () => {
+  setLatest(FOUND, { sonnet: 'claude-sonnet-5-6', haiku: 'claude-haiku-4-5-20251001' })
+  assert.equal(LATEST.haiku, 'claude-haiku-4-5-20251001')
+  assert.deepEqual([found('opus'), found('sonnet'), found('haiku')], ['claude-opus-5-6', null, null])
+  drop('opus'); drop('sonnet')
+  assert.deepEqual([LATEST.opus, LATEST.sonnet, found('opus')], ['claude-opus-5-5', 'claude-sonnet-5-6', null])
 })
 
 test('newest raises aliases and older ids, keeps the suffix, and leaves names alone while nothing newer is known', () => {
@@ -57,5 +65,6 @@ test('5.6 and later take an effort and keep the cache, as 5.5 does; older models
 test('the words /pilot-mode <model> accepts', () => {
   assert.deepEqual(modelWord('Opus'), { family: 'opus', id: null })
   assert.deepEqual(modelWord('claude-sonnet-5-5[1m]'), { family: 'sonnet', id: 'claude-sonnet-5-5[1m]' })
-  for (const w of ['status', 'on', 'fable', 'learn', 'opusplan', '']) assert.equal(modelWord(w), null, w)
+  assert.deepEqual(modelWord('claude-haiku-4-5-20251001'), { family: 'haiku', id: 'claude-haiku-4-5-20251001' })
+  for (const w of ['status', 'on', 'fable', 'claude-fable-5-2', 'claude-opus-5-6-2025', 'learn', 'opusplan', '']) assert.equal(modelWord(w), null, w)
 })

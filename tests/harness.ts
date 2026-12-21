@@ -19,7 +19,7 @@ export const says = (model: string, effort = 'medium') => (p: string) => effortV
 // A per-model effortless judge for tests: `per` maps the model asked about to its [model, effort] verdict.
 export const perModel = (per: Record<string, [string, string]>) => (p: string) => { const v = per[currentOf(p)] ?? ['sonnet', 'medium']; return effortVerdict(p, v[1], v[0]) }
 
-export type Setup = { released?: string[]; routing?: boolean; extract?: string | null; ratios?: number[]; preflight?: { systemChars: number; tools: number }; firstPrefixes?: Record<string, number[]>; firstPrefix?: number | null; policy?: string; config?: Record<string, unknown>; bash?: (command: string) => unknown; sessionId?: string; mode?: string; model?: string; judge?: string | null | ((p: string) => string); effortJudge?: string | null | ((p: string) => string); env?: Record<string, string>; workerAnswer?: string; fork?: string | null; git?: (argv: string[]) => { exitCode: number; stdout: string }; tools?: Record<string, () => unknown>; failWrites?: RegExp; agentList?: () => unknown }
+export type Setup = { stored?: Record<string, unknown>; released?: string[]; routing?: boolean; extract?: string | null; ratios?: number[]; preflight?: { systemChars: number; tools: number }; firstPrefixes?: Record<string, number[]>; firstPrefix?: number | null; policy?: string; config?: Record<string, unknown>; bash?: (command: string) => unknown; sessionId?: string; mode?: string; model?: string; judge?: string | null | ((p: string) => string); effortJudge?: string | null | ((p: string) => string); env?: Record<string, string>; workerAnswer?: string; fork?: string | null; git?: (argv: string[]) => { exitCode: number; stdout: string }; tools?: Record<string, () => unknown>; failWrites?: RegExp; agentList?: () => unknown }
 
 // The policy the suite runs under when a test names none. The test runtime has no process.env, so this is a constant.
 const DEFAULT_POLICY: string | undefined = undefined
@@ -65,7 +65,7 @@ export function harness(on: any, setup: Setup) {
   mock.env(on, env)
   let mode = setup.mode ?? 'auto'
   let failModel: string | null = null
-  mock.store(on)
+  mock.store(on, setup.stored ?? {})
   on('session.id', () => ({ value: sessionId }))
   on('session.version', () => ({ value: { version: routing ? '2.1.346+pilot-mode-test-main-routing' : '2.1.346' } }))
   const clock = mock.clock(on, { now: 1_000_000 })
