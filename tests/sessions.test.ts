@@ -135,6 +135,18 @@ describe('the helper lines', () => {
     expect(lines[4]).toBe('🤖 nested session · Sonnet 5.5 · Medium · 5k tok')
   })
 
+  test('a spawn that names no agent type is listed as general-purpose, the type the Agent tool defaults to', async ($, on) => {
+    const h = harness(on, { policy: 'auto', routing: false, judge: judge({ tier: 'T2' }), effortJudge: () => JSON.stringify({ model: 'sonnet', effort: 'low', why: 'small' }) })
+    await h.submit($, 'tidy the importer notes')
+    await h.step($, 'claude-opus-5-5')
+    const spawned: any = await $.agent.spawn({ prompt: 'look around', description: 'look around' } as never)
+    await h.step($, 'claude-sonnet-5-5', spawned.agentId)
+    const ui = await $.ui.mount({ plugin: 'pilot-mode', surface: 'desktop', component: 'AbovePrompt', props: { hasSurvey: false, isWorking: false, maxRows: 14, bodyColumns: 100, scroll: { offset: 0, bodyRows: 14 }, view: {} } } as never)
+    const all = (await ui.findAll({ type: 'Text' })).map((x: any) => String(x.text))
+    await ui.unmount()
+    expect(all.filter((x) => x.startsWith('🤖 ')).map((x) => x.split(' · ')[0])).toEqual(['🤖 general-purpose'])
+  })
+
   test('a wide fan-out draws the newest lines and counts the rest', () => {
     const helpers = Array.from({ length: 11 }, (_, i) => ({ type: 'Explore', model: 'claude-haiku-5-5', effort: 'low', tokens: i * 1000, label: null }))
     const lines = helperLines({ router: { helpers } } as never)

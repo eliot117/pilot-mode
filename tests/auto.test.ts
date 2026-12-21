@@ -722,6 +722,7 @@ describe('Kept V4 and v4.1 behavior under policy auto', () => {
     await $.tool.call({ tool: 'Edit', file_path: 'parser.go', old_string: 'b', new_string: 'c' })
     const third = await $.tool.call({ tool: 'Bash', command: 'go test ./...' })
     expect(JSON.stringify(third)).toContain('pilot-mode:architect')
+    expect(h.toasts.some((t: string) => t.includes('Asking pilot-mode:architect (Opus)'))).toBe(true) // the toast names the agent type, not a role
     await h.step($, 'claude-sonnet-5-5', undefined, { index: 6 })
     expect(h.steps[2].model).toBe('claude-sonnet-5-5')
     expect(records(h.writes).filter((x) => x.kind === 'escalation').at(-1).via).toBe('architect')

@@ -1887,7 +1887,7 @@ export async function v4PromptSubmit($: EngineInterface, e: any, next: any) {
   // Fable, when the person allowed it and the judge said this task needs it: ask for one Fable subagent. Once a task,
   // and never when the chat itself already runs Fable.
   const fable = S.fableAllowed && fableNeeded(S.lastAuto, env.taskId) && S.fableToldTask !== env.taskId && !isFable(S.appModel ?? S.sessionModel ?? '') ? FABLE_NOTE : null
-  if (fable) { S.fableToldTask = env.taskId; $.ui.toast('Pilot Mode: this task needs Fable. Asking for one Fable subagent; your chat keeps its model.') }
+  if (fable) { S.fableToldTask = env.taskId; $.ui.toast('Pilot Mode: this task needs Fable. Asking for one general-purpose subagent on Fable; your chat keeps its model.') }
   const nest = S.cfg.nestedSessions && S.wantsSession && S.nestToldTask !== env.taskId ? NEST_NOTE : null
   S.wantsSession = false
   if (nest) { S.nestToldTask = env.taskId; $.ui.toast('Pilot Mode: this work looks like its own strand. Asking for a nested session.') }
@@ -2523,7 +2523,7 @@ async function startRescue($: EngineInterface, family: Family, because: string, 
   S.ladderNote = rescueNote({ family, mode, because, packet, passedChecks: passed.map(([c]) => c), failedApproaches, remainingUsd })
   S.rescueBrief = S.ladderNote
   S.records.push({ v: 1, kind: 'rescue', at, sessionId: S.sessionId, taskId: env.taskId, family, mode, episode, because, packetChars: packet.length, prefixTokens: cacheState().prefixTokens, failedApproaches: failedApproaches.length, ...(remainingUsd === null ? {} : { remainingUsd: round6(remainingUsd) }) })
-  $.ui.toast(`Pilot Mode: ${because}. A fresh ${family} builder takes over (${mode}); this session keeps its model.`)
+  $.ui.toast(`Pilot Mode: ${because}. pilot-mode:builder takes over on ${family} (${mode}); this session keeps its model.`)
 }
 
 // watchdog (recovery hold | rescue): an attempt that burns context without a pass gets its recovery early, long
@@ -2645,7 +2645,7 @@ async function runLadder($: EngineInterface, at: number) {
     S.envelope = { ...env, ladder: { ...spent, episodes: patchEpisode(episodes, episode, { forked: true }) }, escalations: env.escalations + 1 }
     S.records.push({ v: 1, kind: 'escalation', at, sessionId: S.sessionId, taskId: env.taskId, level: esc.level, floor: null, action: 'fork-diagnose', via: 'fork', because: esc.because, cache, episode, ...why })
     await flush($)
-    $.ui.toast(`Pilot Mode: ${esc.because}. A fork of this session diagnoses it before an Opus consult.`)
+    $.ui.toast(`Pilot Mode: ${esc.because}. A subagent of type fork diagnoses it before an Opus consult.`)
     S.ladderNote = `[Pilot Mode: ${esc.because}. Before changing more code, call the Agent tool with subagent_type "fork" and wait for it. Its job: find the root cause of this failure and return the cause, the fix plan and the files to change. It must not edit files. It shares this conversation and its warm cache, so it costs little. Apply its plan, then run the check again. If the failure comes back, an Opus consult follows.]`
     return
   }
@@ -2664,7 +2664,7 @@ async function runLadder($: EngineInterface, at: number) {
     S.envelope = rescueReview() ? requireReview(consultEnv, 'an Opus consult ran on a failure') : consultEnv
     S.records.push({ v: 1, kind: 'escalation', at, sessionId: S.sessionId, taskId: env.taskId, level: esc.level, floor: null, action: 'consult-opus', via: 'architect', because: esc.because, cache, episode, ...why, ...estimate })
     await flush($)
-    $.ui.toast(`Pilot Mode: ${esc.because}. Asking an Opus architect before moving the session.`)
+    $.ui.toast(`Pilot Mode: ${esc.because}. Asking pilot-mode:architect (Opus) before moving the session.`)
     const evidence = S.cfg.packet === 'basic' ? packet() : await consultPacket($, env, esc.because, ep.openedAt, episode, cache, price?.parts.advisor)
     const missing = S.cfg.packet === 'basic' ? '' : ' If its answer lists missing evidence, find it, give it to the same architect, and ask once more.'
     S.ladderNote = `[Pilot Mode: ${esc.because}. Before changing more code, call the Agent tool with subagent_type "pilot-mode:architect" (Opus, read-only) and wait for it, with this evidence:\n${evidence}\nAsk it for the cause and a fix plan. Apply its plan, then run the check again.${missing}]`
@@ -3036,7 +3036,7 @@ async function legacyEscalation($: EngineInterface, fp: string, at: number) {
       S.envelope = { ...env, escalations: env.escalations + 1 }
       S.records.push({ v: 1, kind: 'escalation', at, sessionId: S.sessionId, taskId: env.taskId, floor: null, action: 'consult-opus', via: 'architect', because: step.because, estimate: { consultUsd: round6(c.consultUsd), switchUsd: round6(c.switchUsd), basis: S.priors.basis } })
       await flush($)
-      $.ui.toast(`Pilot Mode: ${step.because}. Asking an Opus architect instead of moving the session.`)
+      $.ui.toast(`Pilot Mode: ${step.because}. Asking pilot-mode:architect (Opus) instead of moving the session.`)
       S.ladderNote = `[Pilot Mode: the same check failed twice after an edit. Before changing more code, call the Agent tool with subagent_type "pilot-mode:architect" (Opus, read-only) and wait for it, with this evidence:\n${packet}\nAsk it for the cause and a fix plan. Apply its plan, then run the check again.]`
       return
     }
@@ -3304,10 +3304,11 @@ function noteLedger(model: string, u: TokenUsage, usd: number, agentId?: string,
   if (a) U.agents.set(agentId!, { ...a, model, usd: round6((a.usd ?? 0) + usd), tokens: (a.tokens ?? 0) + tok, effort: (effort as Effort | null | undefined) ?? null })
 }
 const MAX_UI_AGENTS = 40
+// A spawn that names no type runs as general-purpose, the type the Agent tool defaults to.
 function noteAgent(res: any, e: any, model: string | undefined, routed: boolean, effort?: Effort) {
   if (!res?.agentId) return
   U.agents.set(res.agentId, {
-    id: res.agentId, type: String(e.subagentType ?? 'agent'), model: model ?? e.model ?? null, effort: effort ?? null, routed, explicit: !!e.model,
+    id: res.agentId, type: String(e.subagentType ?? (e.fork ? 'fork' : 'general-purpose')), model: model ?? e.model ?? null, effort: effort ?? null, routed, explicit: !!e.model,
     status: 'running', result: null, workflow: e.workflow?.runId ? { runId: String(e.workflow.runId), index: Number(e.workflow.agentIndex) || 0 } : null,
     label: typeof e.description === 'string' ? e.description.slice(0, 60) : null, usd: null, startedAt: Date.now(), tokens: 0, task: S.envelope?.taskId ?? null,
   })
