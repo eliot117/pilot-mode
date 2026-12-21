@@ -197,7 +197,7 @@ One quiet line above the prompt, in your theme's colors. It reports what actuall
 | **Auto** | Switches routing on or off for this session. |
 | **⚙** | Settings. |
 
-**Helper lines.** When your chat starts a subagent or a nested session, each one gets a line under its exact agent type, such as `pilot-mode:explorer` or `general-purpose`, with no nickname or task text added. A nested session has no agent type, so its line shows its own title. A divider follows, with this chat's own model and effort under it:
+**Helper lines.** When your chat starts a subagent or a nested session, each one gets a line under the name your chat gave it, word for word: the same text the app shows for that agent, such as `Review commits before push`. An agent started with no name shows its agent type. A divider follows, with this chat's own model and effort under it:
 
 ```
 🤖 pilot-mode:implementer · Sonnet 5.5 · Medium · 48k tok

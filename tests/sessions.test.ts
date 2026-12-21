@@ -113,7 +113,7 @@ describe('the helper lines', () => {
     const own = all.findIndex((x) => /^1 (Opus|Sonnet) /.test(x))
     await ui.unmount()
     expect(lines.length).toBe(3) // two sessions with one title are two lines; the proposal card started nothing
-    expect(lines[0]).toContain('🤖 pilot-mode:implementer · Sonnet 5.5 · ')
+    expect(lines[0]).toContain('🤖 write · Sonnet 5.5 · ')
     expect(lines[0]).toContain(' tok')
     expect(lines[1]).toContain('🤖 notes · ')
     expect(lines[1]).toContain('tokens n/a')
@@ -122,20 +122,20 @@ describe('the helper lines', () => {
     expect(own > divider).toBe(true) // this chat's model and effort rows sit under the divider
   })
 
-  test('a helper line names the exact agent type, never the task description', () => {
+  test('a helper line shows the name the chat gave the agent, and the agent type only when it gave none', () => {
     const at = (type: string, label: string | null) => ({ type, model: 'claude-sonnet-5-5', effort: 'medium', tokens: 5000, label })
     const lines = helperLines({ router: { helpers: [
       at('general-purpose', 'tidy the importer'), at('pilot-mode:explorer', 'look around'), at('Explore', 'find the config'),
       at('nested session', 'notes'), at('nested session', null),
     ] } } as never)
-    expect(lines[0]).toBe('🤖 general-purpose · Sonnet 5.5 · Medium · 5k tok')
-    expect(lines[1]).toBe('🤖 pilot-mode:explorer · Sonnet 5.5 · Medium · 5k tok')
-    expect(lines[2]).toBe('🤖 Explore · Sonnet 5.5 · Medium · 5k tok')
-    expect(lines[3]).toBe('🤖 notes · Sonnet 5.5 · Medium · 5k tok') // a nested session has no agent type: its own title
+    expect(lines[0]).toBe('🤖 tidy the importer · Sonnet 5.5 · Medium · 5k tok')
+    expect(lines[1]).toBe('🤖 look around · Sonnet 5.5 · Medium · 5k tok')
+    expect(lines[2]).toBe('🤖 find the config · Sonnet 5.5 · Medium · 5k tok')
+    expect(lines[3]).toBe('🤖 notes · Sonnet 5.5 · Medium · 5k tok')
     expect(lines[4]).toBe('🤖 nested session · Sonnet 5.5 · Medium · 5k tok')
   })
 
-  test('a spawn that names no agent type is listed as general-purpose, the type the Agent tool defaults to', async ($, on) => {
+  test('a spawn is listed under its description, as the chat gave it', async ($, on) => {
     const h = harness(on, { policy: 'auto', routing: false, judge: judge({ tier: 'T2' }), effortJudge: () => JSON.stringify({ model: 'sonnet', effort: 'low', why: 'small' }) })
     await h.submit($, 'tidy the importer notes')
     await h.step($, 'claude-opus-5-5')
@@ -144,7 +144,7 @@ describe('the helper lines', () => {
     const ui = await $.ui.mount({ plugin: 'pilot-mode', surface: 'desktop', component: 'AbovePrompt', props: { hasSurvey: false, isWorking: false, maxRows: 14, bodyColumns: 100, scroll: { offset: 0, bodyRows: 14 }, view: {} } } as never)
     const all = (await ui.findAll({ type: 'Text' })).map((x: any) => String(x.text))
     await ui.unmount()
-    expect(all.filter((x) => x.startsWith('🤖 ')).map((x) => x.split(' · ')[0])).toEqual(['🤖 general-purpose'])
+    expect(all.filter((x) => x.startsWith('🤖 ')).map((x) => x.split(' · ')[0])).toEqual(['🤖 look around'])
   })
 
   test('a wide fan-out draws the newest lines and counts the rest', () => {

@@ -3317,7 +3317,7 @@ function noteAgent(res: any, e: any, model: string | undefined, routed: boolean,
   U.agents.set(res.agentId, {
     id: res.agentId, type: String(e.subagentType ?? (e.fork ? 'fork' : 'general-purpose')), model: model ?? e.model ?? null, effort: effort ?? null, routed, explicit: !!e.model,
     status: 'running', result: null, workflow: e.workflow?.runId ? { runId: String(e.workflow.runId), index: Number(e.workflow.agentIndex) || 0 } : null,
-    label: typeof e.description === 'string' ? e.description.slice(0, 60) : null, usd: null, startedAt: Date.now(), tokens: 0, task: S.envelope?.taskId ?? null,
+    label: typeof e.description === 'string' && e.description.trim() ? e.description.trim().slice(0, 200) : null, usd: null, startedAt: Date.now(), tokens: 0, task: S.envelope?.taskId ?? null,
   })
   if (U.agents.size > MAX_UI_AGENTS) U.agents.delete(U.agents.keys().next().value as string)
 }

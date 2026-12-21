@@ -23,14 +23,14 @@ export function familyOfModel(model: string | null | undefined): Family | null {
 const EFFORT_NAME: Record<Effort, string> = { low: 'Low', medium: 'Medium', high: 'High', xhigh: 'X-High', max: 'Max' }
 export const effortName = (e: Effort | null | undefined) => (e ? EFFORT_NAME[e] : '—')
 
-// helperLines: one line per helper this task started, behind an agent icon: its exact agent type (never the task
-// description), what it runs on now and what it has used.
+// helperLines: one line per helper this task started, behind an agent icon: its name exactly as the chat gave it (the
+// Agent call's description, the same text the app shows for the agent), what it runs on now and what it has used.
+// An agent started with no description shows its agent type.
 // The newest MAX_HELPER_LINES are drawn, so a wide fan-out never pushes this session's own line off the screen.
 export const MAX_HELPER_LINES = 8
 export function helperLines(v: View): string[] {
   const lines = (v.router.helpers ?? []).map((a) => {
-    // The agent type, exactly as the Agent tool names it. A nested session has no agent type: it shows its own title.
-    const name = a.type === 'nested session' && a.label ? a.label : a.type
+    const name = a.label || a.type
     const used = a.tokens === null || a.tokens === undefined ? 'tokens n/a' : `${tokensText(a.tokens)} tok`
     return `🤖 ${name} · ${modelName(a.model)} · ${effortName(a.effort)} · ${used}`
   })

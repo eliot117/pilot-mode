@@ -13,6 +13,7 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 - Effort routing works on Opus 5.6, Sonnet 5.6 and later. The effort and cache rules matched 5.5 only.
 - A subagent started with no type is listed as `general-purpose`, and toasts name the exact agent type.
+- The helper rows show each agent's name exactly as the chat gave it (the Agent call's description, as in the app's own agent card), not its agent type. The type shows only when no name was given.
 
 ## [0.18.1] - 2026-12-20
 
