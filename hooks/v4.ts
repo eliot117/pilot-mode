@@ -33,6 +33,7 @@ import { DEFAULT_PARAMS } from './lib/policy.ts'
 import { continuity, noteDrop, observedDrop } from './lib/continuity.ts'
 import { accrueRent, type Rent } from './lib/rent.ts'
 import { DEFAULT_LADDER, resolve, routeFor } from './lib/authority.ts'
+import { CHECK_EVERY_MS, LATEST, PROBE_SYSTEM, candidates, modelWord, newest, newestSpawn, setLatest } from './lib/latest.ts'
 import { choose, consultOrSwitch, workFromFiles, workflowValue, type StrategyChoice, type WorkflowValue } from './lib/strategy.ts'
 import { compactInstructions, injection, isBoundary, newEnvelope, observe, requireReview, summaryOf, withReview } from './lib/envelope.ts'
 import { assessCompletion, blockReason, extractObligations, observeRun, publicObligations, reopen, type CommandRun, type CompletionGate, type CompletionState, type Obligation } from './lib/completion.ts'
@@ -320,6 +321,10 @@ async function loadV4($: EngineInterface) {
     CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS: await safe($.env.get('CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS')),
   }
   S.provider = providerOf(penv)
+  try {
+    const seen = (await sGet($, LATEST_KEY)) as { at?: number; models?: Record<Family, string> } | null
+    if (!latestRun) { latestAt = typeof seen?.at === 'number' ? seen.at : null; setLatest(seen?.models, (S.cfg as any).latestModels) }
+  } catch { if (!latestRun) setLatest(null, (S.cfg as any).latestModels) }
   const signalsEnv = String((await safe($.env.get('PILOT_MODE_SIGNALS'))) ?? '').trim().toLowerCase()
   S.signalsOn = (S.cfg as any).signals !== false && !['off', '0', 'false'].includes(signalsEnv)
   // Provider guard: auto mode is verified on the Anthropic API and Claude subscriptions only. Elsewhere
@@ -328,7 +333,7 @@ async function loadV4($: EngineInterface) {
   S.providerGuard = S.mode === 'auto' && S.provider !== 'anthropic' && !(S.cfg as any).allowUnverifiedProviders
   if (S.providerGuard) S.mode = 'shadow'
   S.penv = penv
-  S.effortShared = effortSharesCache(penv, 'claude-sonnet-5-5') // the session-level value in records; requests use effortSharedFor(model)
+  S.effortShared = effortSharesCache(penv, LATEST.sonnet) // the session-level value in records; requests use effortSharedFor(model)
   const onPlan = !(await safe($.env.get('ANTHROPIC_API_KEY')))
   const ttlEnv = { CLAUDE_CODE_PROMPT_CACHE_TTL: await safe($.env.get('CLAUDE_CODE_PROMPT_CACHE_TTL')), FORCE_PROMPT_CACHING_5M: await safe($.env.get('FORCE_PROMPT_CACHING_5M')), ENABLE_PROMPT_CACHING_1H: await safe($.env.get('ENABLE_PROMPT_CACHING_1H')) }
   S.ttl = ttlMs(ttlEnv, S.provider, onPlan)
@@ -354,6 +359,7 @@ async function loadV4($: EngineInterface) {
     const home = await configDir($)
     settings = JSON.parse(await fsRead($, `${home}/settings.json`))
   } catch { /* no readable settings: no signal */ }
+  if (latestDue(await now($).catch(() => 0))) { try { $.clock.after(0, () => { void refreshLatest($) }) } catch { /* the next prompt asks again */ } }
   S.thinkingRisk = thinkingRisk({ MAX_THINKING_TOKENS: await safe($.env.get('MAX_THINKING_TOKENS')), PILOT_MODE_THINKING_GUARD: await safe($.env.get('PILOT_MODE_THINKING_GUARD')) }, settings)
 }
 
@@ -478,7 +484,7 @@ async function spawnOutsidePilotMode($: EngineInterface, e: any, next: any) {
   let parent = e.parentModel ?? ''
   if (!parent) { try { parent = await sessionModel($) } catch { return next(e) } }
   const sr = subagentRoute({ type: e.subagentType, explicitModel: e.model, parentFamily: familyOf(parent), demand: null })
-  const res = sr ? await next({ ...e, model: sr.model }) : await next(e)
+  const res = sr ? await next({ ...e, model: newest(sr.model) }) : await next(e)
   noteAgent(res, e, sr?.model, !!sr)
   return res
 }
@@ -593,7 +599,7 @@ async function judge($: EngineInterface, text: string, midTurn: boolean, attachm
   const t0 = await now($)
   if (S.policy === 'auto' && judgePaused('pilot-mode', t0)) { S.records.push({ v: 1, kind: 'model-call', purpose: 'judge', at: t0, sessionId: S.sessionId, ok: false, ms: 0, error: 'paused' }); return { answer: null, ms: 0 } }
   const r = await $.model.complete({
-    model: S.cfg.judgeModel, system: (S.cfg.judgeVersion >= 4 ? JUDGE_SYSTEM_V4 : S.cfg.judgeVersion === 3 ? JUDGE_SYSTEM_V3 : JUDGE_SYSTEM) + (lanesOn() ? `
+    model: newest(S.cfg.judgeModel), system: (S.cfg.judgeVersion >= 4 ? JUDGE_SYSTEM_V4 : S.cfg.judgeVersion === 3 ? JUDGE_SYSTEM_V3 : JUDGE_SYSTEM) + (lanesOn() ? `
 ${LANE_RULES}` : '') + (S.cfg.nestedSessions ? OWN_SESSION_RULE : ''), maxTokens: 240, effort: 'low', timeoutMs: S.cfg.judgeTimeoutMs,
     // Contract v4 does not show the current route: a judge that sees "T3 opus xhigh" echoes it for a one-line steer.
     prompt: judgePrompt(text, { lastReply: S.lastReply, current: S.current && S.cfg.judgeVersion < 4 ? `${S.current.tier} ${S.current.model} ${S.current.effort}` : undefined, midTurn, attachments, stripReminders: S.cfg.judgeVersion >= 4 }),
@@ -873,7 +879,7 @@ async function effortlessJudge($: EngineInterface, family: Family, prompt: strin
   const ask = (model: string, closing = false) => $.model.complete({ model, system: EFFORTLESS_SYSTEM, prompt: inputFor(closing), maxTokens: JUDGE_CALL.maxTokens, effort: JUDGE_CALL.effort, timeoutMs: (S.cfg as any).effortJudgeTimeoutMs ?? JUDGE_CALL.timeoutMs }).catch(() => null)
   // Upstream askHaiku: Haiku 5.5 by id, then the alias where 5.5 does not answer. A `$` call's time does not count
   // against the hook's budget, so the second attempt costs only latency.
-  let r = await ask(JUDGE_CALL.model)
+  let r = await ask(newest(JUDGE_CALL.model))
   let attempts = 1
   // Bounded: the alias is tried only after an error reply from the API (a status code). A timeout or a dropped
   // connection (status null) is not retried, so one judge never waits longer than its timeout.
@@ -1444,7 +1450,7 @@ export async function v4SessionStart($: EngineInterface, e: any, next: any) {
   // Capped at the chat's family before the effort is judged, so the effort is judged for the model that runs.
   const rank = ['haiku', 'sonnet', 'opus']
   const model = tp?.moved && rank.indexOf(tp.model) <= rank.indexOf(parent!) ? tp.model : parent
-  const hp = e.effort ? null : await helperPick($, task, model ? `claude-${model}-5-5` : chatModel)
+  const hp = e.effort ? null : await helperPick($, task, model ? LATEST[model] : chatModel)
   const add = sessionArgs(e, { model, parent: fable ? 'fable' : parent, effort: hp?.effort ?? null, chatEffort: S.current?.effort ?? null, chatModel })
   if (!add.model && !add.effort) return noteSession($, e, await next(e), chatModel, S.current?.effort ?? null)
   const named = add.model ? familyOf(add.model) : e.model ?? null // the pick after the cap, else the call's own
@@ -1480,7 +1486,7 @@ async function noteSession($: EngineInterface, e: any, res: any, chatModel: stri
 async function tierPick($: EngineInterface, e: any, policy: Family, floor: Family | null): Promise<TierPick | null> {
   if (!(S.cfg as any).subagentTierJudge || (e.subagentType !== 'general-purpose' && e.subagentType !== 'nested session') || e.model || e.fork || e.isTeammate || e.workflow || e.resume) return null
   const t0 = await now($)
-  const r = await $.model.complete({ model: 'claude-haiku-5-5', system: TIER_SYSTEM, prompt: tierPrompt(String(e.prompt ?? ''), e.subagentType, e.description), maxTokens: 120, effort: 'low', timeoutMs: (S.cfg as any).subagentTierTimeoutMs ?? 8000 }).catch(() => null)
+  const r = await $.model.complete({ model: LATEST.haiku, system: TIER_SYSTEM, prompt: tierPrompt(String(e.prompt ?? ''), e.subagentType, e.description), maxTokens: 120, effort: 'low', timeoutMs: (S.cfg as any).subagentTierTimeoutMs ?? 8000 }).catch(() => null)
   const answer = r?.isAnswered ? parseTier(r.text) : null
   S.records.push({ v: 1, kind: 'model-call', purpose: 'subagent-tier', at: t0, sessionId: S.sessionId, ok: !!answer, ms: (await now($)) - t0 })
   return applyTier(policy, answer, floor)
@@ -2288,10 +2294,11 @@ export async function v4AgentSpawn($: EngineInterface, e: any, next: any) {
     noteAgent(res, e, e.model, false)
     return res
   }
+  const go = (x: any) => next(newestSpawn(x)) // an alias runs as the newest model of its family
   // Only the built-in Explore, only without an explicit model, only while Pilot Mode is active.
   if (S.cfg.redirectExplore && e.subagentType === 'Explore' && !e.model) {
-    const hp = S.policy === 'auto' ? await helperPick($, e, 'claude-haiku-5-5') : null
-    const res = await next({ ...e, subagentType: 'pilot-mode:explorer', model: 'haiku' })
+    const hp = S.policy === 'auto' ? await helperPick($, e, LATEST.haiku) : null
+    const res = await go({ ...e, subagentType: 'pilot-mode:explorer', model: 'haiku' })
     if (res && 'agentId' in res && res.agentId) {
       S.workers.set(res.agentId, { type: 'pilot-mode:explorer', tokens: 0, stop: false, validate: false })
       S.agents.set(res.agentId, { type: 'pilot-mode:explorer', effort: hp?.effort ?? 'medium', routed: true, judged: !!hp })
@@ -2305,7 +2312,7 @@ export async function v4AgentSpawn($: EngineInterface, e: any, next: any) {
   const fb = fableSpawn({ allowed: S.fableAllowed, last: S.lastAuto, taskId: S.envelope?.taskId, usedTask: S.fableTask, type: e.subagentType, explicitModel: e.model, workflow: !!e.workflow, prompt: String(e.prompt ?? ''), risk: S.envelope?.risk.effective })
   if (fb) {
     S.fableTask = S.envelope!.taskId // before the await: parallel spawns must not each take it
-    const res = await next({ ...e, model: 'fable' })
+    const res = await go({ ...e, model: 'fable' })
     if (res?.agentId) S.agents.set(res.agentId, { type: e.subagentType, effort: fb.effort, routed: true })
     noteAgent(res, e, 'fable', true, fb.effort)
     const at = await now($)
@@ -2324,9 +2331,9 @@ export async function v4AgentSpawn($: EngineInterface, e: any, next: any) {
   if (tp?.moved) sr = { model: tp.model, effort: sr?.effort ?? 'medium', why: tp.why }
   if (sr && !WORKERS[e.subagentType]) {
     // Policy auto: the subagent's own task is judged for its own model (upstream helpers); the thresholds stay legacy's.
-    const hp = S.policy === 'auto' ? await helperPick($, e, sr.model === 'haiku' ? 'claude-haiku-5-5' : 'claude-sonnet-5-5') : null
+    const hp = S.policy === 'auto' ? await helperPick($, e, sr.model === 'haiku' ? LATEST.haiku : LATEST.sonnet) : null
     const effort = subagentEffort(sr.effort, hp)
-    const res = await next({ ...e, model: sr.model })
+    const res = await go({ ...e, model: sr.model })
     if (res?.agentId) S.agents.set(res.agentId, { type: e.subagentType, effort, routed: true, judged: !!hp })
     noteAgent(res, e, sr.model, true, effort)
     S.records.push({ v: 1, kind: 'spawn', at: await now($), sessionId: S.sessionId, taskId: S.envelope?.taskId ?? 'none', type: e.subagentType, from: e.parentModel ?? null, to: sr.model, effort, why: effort === sr.effort ? sr.why : hp?.why ?? sr.why, agentId: res?.agentId })
@@ -2340,7 +2347,7 @@ export async function v4AgentSpawn($: EngineInterface, e: any, next: any) {
   const sonnetReview = e.subagentType === 'pilot-mode:reviewer' && !e.model && !e.workflow && (evidence || S.envelope?.reviewRequired.value) && !S.envelope?.reviewRequired.because.includes(AFTER_CODING) && reviewerFamily(S.envelope?.reviewRequired.because ?? [], evidence) === 'sonnet'
   const model = sr?.model ?? (sonnetReview ? 'sonnet' : e.model)
   const hp = S.policy === 'auto' ? await helperPick($, e, model) : null
-  const res = await next(sr || sonnetReview ? { ...e, model } : e)
+  const res = await go(sr || sonnetReview ? { ...e, model } : e)
   if (res?.agentId) S.agents.set(res.agentId, { type: e.subagentType, routed: !!sr, ...(hp ? { effort: hp.effort, judged: true } : {}) })
   noteAgent(res, e, model, !!sr, hp?.effort)
   if (hp && res?.agentId) S.records.push({ v: 1, kind: 'spawn', at: await now($), sessionId: S.sessionId, taskId: S.envelope?.taskId ?? 'none', type: e.subagentType, to: model ?? null, effort: hp.effort, why: hp.why, agentId: res.agentId })
@@ -2797,7 +2804,7 @@ export async function v4Ext($: EngineInterface, e: any) {
   const tokens = tokensOf(Object.values(files).reduce((a, t) => a + t.length, 0))
   if (tokens > EXTRACT_MAX_TOKENS) return extractFailed(`These files are about ${tokens} tokens, over the ${EXTRACT_MAX_TOKENS} limit. Ask about fewer files.`)
   const t0 = await now($)
-  const r = await $.model.complete({ model: S.cfg.compactModel, system: EXTRACT_SYSTEM, prompt: extractPrompt(files, question), maxTokens: EXTRACT_REPLY_TOKENS, effort: 'low', timeoutMs: 60_000 })
+  const r = await $.model.complete({ model: newest(S.cfg.compactModel), system: EXTRACT_SYSTEM, prompt: extractPrompt(files, question), maxTokens: EXTRACT_REPLY_TOKENS, effort: 'low', timeoutMs: 60_000 })
   const base = { v: 1, kind: 'delegation', action: 'extract', at: t0, sessionId: S.sessionId, taskId: S.envelope?.taskId ?? 'none', mode: S.cfg.delegation, tokens, files: paths.length }
   if (!r?.isAnswered) { S.records.push({ ...base, ok: false }); return extractFailed('extract got no answer. Read the lines you need with offset and limit.') }
   const extractTok = usageOf(r.usage)
@@ -3228,7 +3235,7 @@ export async function v4Compact($: EngineInterface, e: any, next: any) {
   if (S.cfg.compactWith !== 'haiku' || e.trigger === 'precompute') return next({ ...e, instructions })
   const messages = Array.isArray(e.messages) && e.messages.length ? e.messages : await $.session.messages().catch(() => [])
   const r = await $.model.complete({
-    model: S.cfg.compactModel, system: COMPACT_SYSTEM, maxTokens: 16000, effort: 'medium', timeoutMs: 240000,
+    model: newest(S.cfg.compactModel), system: COMPACT_SYSTEM, maxTokens: 16000, effort: 'medium', timeoutMs: 240000,
     prompt: `${transcriptOf(messages)}\n\n---\nWrite the summary now.\n${instructions}`,
   }).catch(() => null)
   if (r?.usage) S.records.push({ v: 1, kind: 'model-call', purpose: 'compaction', at: await now($), sessionId: S.sessionId, ok: !!r.isAnswered, model: (r.usage as any).model ?? S.cfg.compactModel, usage: usageOf(r.usage), usd: { value: round6(usageUsd(usageOf(r.usage), ANTHROPIC.rates.haiku)), basis: 'measured', source: `${ANTHROPIC.provider} ${ANTHROPIC.checkedAt}` } })
@@ -3354,7 +3361,7 @@ export async function v4SetRulebook($: EngineInterface, rb: Rulebook) { S.rulebo
 // v4Reflect asks the learning pass's one cheap question and books its cost as overhead. A failed call is a null, never an error.
 export async function v4Reflect($: EngineInterface, system: string, digest: string): Promise<{ text: string; usd: number } | null> {
   try {
-    const r = await $.model.complete({ model: S.cfg.compactModel, system, prompt: digest, maxTokens: 420, effort: 'low', timeoutMs: 45_000 })
+    const r = await $.model.complete({ model: newest(S.cfg.compactModel), system, prompt: digest, maxTokens: 420, effort: 'low', timeoutMs: 45_000 })
     if (!r?.isAnswered) return null
     const learnTok = usageOf(r.usage)
     const usd = usageUsd(learnTok, ANTHROPIC.rates.haiku)
@@ -3405,6 +3412,79 @@ export async function fableCommand($: EngineInterface, rest: string): Promise<st
     if (S.restored) await persist($)
   }
   return r.text
+}
+
+// modelCommand serves `/pilot-mode <model>`: a family name (its newest model) or a model id. The chat moves there and
+// stays: unlike a /model pick, it does not end after one task. Pilot Mode keeps setting the effort. Null: not a model.
+export async function modelCommand($: EngineInterface, word: string): Promise<string | null> {
+  const w = modelWord(word)
+  if (!w) return null
+  await useV4($)
+  if (!S.restored) { S.sessionId = await sid($); await restore($) }
+  if (!w.id) await refreshLatest($)
+  const before = (await sessionModel($).catch(() => '') || '').trim()
+  const id = w.id ?? LATEST[w.family] + (/\[[^\]]*\]$/.exec(before)?.[0] ?? '')
+  const effort = S.mode === 'auto' ? 'Pilot Mode still sets the effort.' : 'Routing is off here: /pilot-mode on lets Pilot Mode set the effort.'
+  dropPicks()
+  if (before !== id) {
+    S.restoring = id // the switch event this causes is ours, not a one-task pick
+    // A command a turn waits on is refused, so it runs right after this one.
+    $.clock.after(0, () => { void keepModel($, id, before) })
+  }
+  await persist($)
+  return `Pilot Mode: this chat ${before === id ? 'stays' : 'moves to and stays'} on ${id} for the session. ${effort} A /model pick still lasts one task, then the chat returns here.`
+}
+
+async function keepModel($: EngineInterface, id: string, before: string) {
+  let done = false
+  try {
+    await $.command.run({ command: 'model', args: id })
+    done = sameModel((await sessionModel($)).trim(), id)
+  } catch { /* told below */ }
+  if (done) { S.sessionModel = id; S.home = id; S.appModel = undefined; S.appEffort = undefined }
+  else {
+    S.restoring = null
+    $.ui.toast(`Pilot Mode: Claude Code did not switch to ${id}; the chat stays on ${before || 'its model'}. Type /pilot-mode off, then /model ${id}, then /pilot-mode on.`)
+  }
+  await persist($)
+  await publish($)
+}
+
+// refreshLatest looks for newer models about once a day (lib/latest.ts). An unknown id is refused without a charge. A
+// reply that is no clear yes or no (offline, overloaded) is asked again after an hour.
+const LATEST_KEY = 'latest-models'
+let latestAt: number | null = null // the last check; null: never
+let latestRun: Promise<void> | null = null
+const latestDue = (at: number) => S.mode === 'auto' && S.provider === 'anthropic' && (latestAt === null || at - latestAt >= CHECK_EVERY_MS)
+async function refreshLatest($: EngineInterface): Promise<void> {
+  const at = await now($)
+  if (latestRun) return latestRun
+  if (!latestDue(at)) return
+  latestRun = (async () => {
+    let unsure = false
+    const answers = async (family: Family, id: string) => {
+      const r: any = await $.model.complete({ model: id, system: PROBE_SYSTEM, prompt: 'ok?', maxTokens: 16, effort: 'low', timeoutMs: 8000 }).catch(() => null)
+      if (r?.isAnswered) {
+        const tokens = usageOf(r.usage)
+        S.records.push({ v: 1, kind: 'model-call', purpose: 'latest-check', at, sessionId: S.sessionId, ok: true, model: r.usage?.model ?? id, usage: tokens, usd: { value: round6(usageUsd(tokens, rowFor(S.provider).rates[family])), basis: 'measured', source: 'usage at list price' } })
+        return !r.usage?.model || String(r.usage.model).startsWith(id) // a fallback's answer is no yes
+      }
+      if (![400, 403, 404].includes(r?.status)) unsure = true
+      return false
+    }
+    await Promise.all((Object.keys(LATEST) as Family[]).map(async (f) => {
+      for (let round = 0; round < 3; round++) {
+        const ids = candidates(f)
+        const yes = await Promise.all(ids.map((id) => answers(f, id)))
+        const hit = ids.find((_, i) => yes[i])
+        if (!hit) return
+        LATEST[f] = hit
+      }
+    }))
+    latestAt = unsure ? at - CHECK_EVERY_MS + 3_600_000 : at
+    await sSet($, LATEST_KEY, { at: latestAt, models: { ...LATEST } })
+  })().catch(() => {}).finally(() => { latestRun = null })
+  return latestRun
 }
 
 export async function setSessionMode($: EngineInterface, m: Mode | null) {

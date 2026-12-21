@@ -9,6 +9,7 @@
 //   - The provider rule decides whether an effort change keeps the cache (mode.ts), not the model name.
 import type { Effort, Family, Owner } from './types.ts'
 import { EFFORTS } from './types.ts'
+import { since55 } from './latest.ts'
 import { endsOnQuestion as elEndsOnQuestion, isFollowUp } from './effortless.ts'
 
 export const effortRank = (e: Effort) => EFFORTS.indexOf(e)
@@ -38,7 +39,7 @@ export function helperEffort(turnEffort: Effort | undefined, appEffort: Effort |
 }
 
 // Models whose requests take an effort level. Older models without effort are left alone.
-export const takesEffort = (model: string) => /(haiku|sonnet|opus)-5-5/.test(model)
+export const takesEffort = (model: string) => since55(model)
 
 export interface EffortInput {
   model: string               // the model this request goes to

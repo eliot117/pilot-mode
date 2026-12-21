@@ -80,6 +80,17 @@ describe('/model lasts for one task', () => {
     expect(nagging(h)).toEqual([])
   })
 
+  test('/pilot-mode opus keeps the newest Opus past the task, unlike /model', async ($, on) => {
+    const h = harness(on, real())
+    await task($, h, 't1')
+    const said: any = await h.command($, 'pilot-mode', 'opus')
+    expect(said.text).toContain('claude-opus-5-5')
+    await task($, h, 't2')
+    await task($, h, 't3')
+    expect(h.sessionNow()).toBe('claude-opus-5-5')
+    expect(h.modelRuns).toEqual(['claude-opus-5-5']) // never returned
+  })
+
   test('a pick in the model picker is returned the same way', async ($, on) => {
     const h = harness(on, real())
     await task($, h, 't1')

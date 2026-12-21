@@ -15,7 +15,7 @@ import { drawAlert, drawBar, drawHelpers, drawHistory, drawUsageBar, type Ctx } 
 import { detailsText } from './details.tsx'
 import * as cmd from './commands.ts'
 import { switchMod, toggleRouting } from './switch.ts'
-import { fableCommand } from '../v4.ts'
+import { fableCommand, modelCommand } from '../v4.ts'
 import type { View } from '../../types/index.d.ts'
 
 type On = Parameters<Register>[0]
@@ -92,6 +92,8 @@ export function registerUi(on: On) {
       if (!v) return { text: 'Pilot Mode is starting.' }
       const now = Date.now()
       const { sub, rest } = cmd.parse(e.args)
+      const asModel = await modelCommand($, sub)
+      if (asModel !== null) return { text: asModel }
       const name = cmd.resolve(sub)
       if (!name) return { text: cmd.unknownText(sub) }
       const head = barText(barSegments(v, 200, now))

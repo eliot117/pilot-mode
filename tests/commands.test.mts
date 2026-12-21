@@ -89,7 +89,7 @@ test('every named state of the bar produces all four reports without throwing', 
 test('help aligns every command, so no label runs into its text', () => {
   const lines = helpText().split('\n').filter((l) => l.startsWith('  /pilot-mode'))
   assert.ok(lines.length >= 9)
-  for (const l of lines) assert.match(l, /^\s+\/pilot-mode(:usage)?( [a-z]+)?( \[[^\]]*\])?\s{2,}\S/, l)
+  for (const l of lines) assert.match(l, /^\s+\/pilot-mode(:usage)?( [a-z]+| <model>)?( \[[^\]]*\])?\s{2,}\S/, l)
 })
 
 test('settings keeps a space between every label and its value', () => {

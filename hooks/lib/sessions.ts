@@ -2,6 +2,7 @@
 // judge says the work is its own long strand, and picks the model and effort the new session starts with.
 import type { Effort, Family } from './types.ts'
 import { EFFORTS } from './types.ts'
+import { LATEST } from './latest.ts'
 
 export const SESSION_TOOL = 'mcp__ccd_session__start_session'
 
@@ -28,7 +29,7 @@ export function sessionArgs(input: Record<string, unknown>, pick: { model: Famil
     const family = RANK[Math.min(RANK.indexOf(pick.model), RANK.indexOf(pick.parent))]
     // The chat's own family keeps the chat's exact version, without a context suffix such as [1m].
     const own = family === pick.parent && pick.chatModel?.startsWith('claude-') ? pick.chatModel.replace(/\[.*$/, '') : null
-    out.model = own ?? `claude-${family}-5-5`
+    out.model = own ?? LATEST[family as Family]
   }
   if (!input.effort && pick.effort) out.effort = pick.chatEffort && EFFORTS.indexOf(pick.effort) > EFFORTS.indexOf(pick.chatEffort) ? pick.chatEffort : pick.effort
   return out

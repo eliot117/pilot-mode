@@ -19,7 +19,7 @@ export const says = (model: string, effort = 'medium') => (p: string) => effortV
 // A per-model effortless judge for tests: `per` maps the model asked about to its [model, effort] verdict.
 export const perModel = (per: Record<string, [string, string]>) => (p: string) => { const v = per[currentOf(p)] ?? ['sonnet', 'medium']; return effortVerdict(p, v[1], v[0]) }
 
-export type Setup = { routing?: boolean; extract?: string | null; ratios?: number[]; preflight?: { systemChars: number; tools: number }; firstPrefixes?: Record<string, number[]>; firstPrefix?: number | null; policy?: string; config?: Record<string, unknown>; bash?: (command: string) => unknown; sessionId?: string; mode?: string; model?: string; judge?: string | null | ((p: string) => string); effortJudge?: string | null | ((p: string) => string); env?: Record<string, string>; workerAnswer?: string; fork?: string | null; git?: (argv: string[]) => { exitCode: number; stdout: string }; tools?: Record<string, () => unknown>; failWrites?: RegExp; agentList?: () => unknown }
+export type Setup = { released?: string[]; routing?: boolean; extract?: string | null; ratios?: number[]; preflight?: { systemChars: number; tools: number }; firstPrefixes?: Record<string, number[]>; firstPrefix?: number | null; policy?: string; config?: Record<string, unknown>; bash?: (command: string) => unknown; sessionId?: string; mode?: string; model?: string; judge?: string | null | ((p: string) => string); effortJudge?: string | null | ((p: string) => string); env?: Record<string, string>; workerAnswer?: string; fork?: string | null; git?: (argv: string[]) => { exitCode: number; stdout: string }; tools?: Record<string, () => unknown>; failWrites?: RegExp; agentList?: () => unknown }
 
 // The policy the suite runs under when a test names none. The test runtime has no process.env, so this is a constant.
 const DEFAULT_POLICY: string | undefined = undefined
@@ -103,7 +103,13 @@ export function harness(on: any, setup: Setup) {
   // A same-model fork (the rescue packet): `fork` is its reply text, null when there is nothing to fork yet.
   on('model.fork', (_$: unknown, e: { prompt: string }) => { forks.push(e.prompt); return { value: setup.fork === null || setup.fork === undefined ? { isAnswered: false, reason: 'nothing-to-fork' } : { isAnswered: true, text: setup.fork, usage: usage(sessionModel, 30000) } } })
   on('process.run', (_$: unknown, e: { argv: string[] }) => ({ value: setup.git ? setup.git(e.argv) : { exitCode: 1, stdout: '', stderr: 'no git' } }))
-  on('model.complete', (_$: unknown, e: { prompt: string; system?: string }) => {
+  const probed: string[] = []
+  on('model.complete', (_$: unknown, e: { prompt: string; system?: string; model?: string }) => {
+    // The daily check for newer models: only the ids a test lists as released answer.
+    if (String(e.system).startsWith('You answer an availability check')) {
+      probed.push(String(e.model))
+      return { value: setup.released?.includes(String(e.model)) ? { isAnswered: true, text: 'ok', usage: usage(String(e.model), 600) } : { isAnswered: false, reason: 'api-error', status: 404 } }
+    }
     if (String(e.system).startsWith('You extract')) return { value: setup.extract === null ? { isAnswered: false, reason: 'api-error', status: 529 } : { isAnswered: true, text: setup.extract ?? '{"findings":[],"omitted":[]}', usage: usage('claude-haiku-5-5', 1000) } }
     if (String(e.system).startsWith('You compact')) return { value: { isAnswered: true, text: 'S'.repeat(400), usage: usage('claude-haiku-5-5', 1000) } }
     // The effortless judge (policy auto): answered per model from its "Current: <model> / <effort>" line.
@@ -157,7 +163,7 @@ export function harness(on: any, setup: Setup) {
     return { text: '' }
   })
   return {
-    modelRuns, sessionNow: () => sessionModel,
+    probed, modelRuns, sessionNow: () => sessionModel,
     failModelCommand: (b: boolean) => { modelCommandFails = b },
     // The person types /model or /effort.
     command: async ($: any, command: string, args: string) => $.command.run({ command, args, origin: { kind: 'composer' } }),

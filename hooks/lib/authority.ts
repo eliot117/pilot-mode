@@ -9,11 +9,12 @@ import { tierRank } from './types.ts'
 import type { SwitchInput } from './policy.ts'
 import { switchCheck, tierAtLeast } from './policy.ts'
 import { tierOf } from './optimizer.ts'
+import { LATEST } from './latest.ts'
 
 export interface Ladder { models: Record<Family, string>; tiers: Record<Tier, { family: Family; effort: Effort }> }
 
 export const DEFAULT_LADDER: Ladder = {
-  models: { haiku: 'claude-haiku-5-5', sonnet: 'claude-sonnet-5-5', opus: 'claude-opus-5-5' },
+  models: LATEST, // the newest id of each family (lib/latest.ts)
   tiers: {
     T0: { family: 'haiku', effort: 'low' },
     T1: { family: 'sonnet', effort: 'medium' },

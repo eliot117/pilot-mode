@@ -1,6 +1,7 @@
 // Price book and cost math. Rates are USD per million tokens at list price, per provider, each row
 // with its source and the date it was read. Provider-specific rates never overwrite the Anthropic
 // row; a provider without its own row is priced at the Anthropic row and labeled as such.
+// Opus 5.6 and Sonnet 5.6 list at the 5.5 rates (models overview, read 2026-12-22).
 import type { Basis, Family, TokenUsage } from './types.ts'
 
 export interface Rate {

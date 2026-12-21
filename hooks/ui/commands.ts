@@ -23,6 +23,7 @@ export const SUBCOMMANDS: { name: string; aliases: string[]; line: string }[] = 
   { name: 'keepwarm', aliases: [], line: 'keep a big chat\'s cache warm: keepwarm <hours> | off' },
   { name: 'learn', aliases: [], line: 'run a learning pass now: learn | learn status' },
   { name: 'learned', aliases: ['insights'], line: 'what Pilot Mode learned from your use: learned | learned reset' },
+  { name: '<model>', aliases: [], line: 'keep the chat on a model for the whole session: sonnet | opus | haiku (the newest of it) or a model id' },
   { name: 'help', aliases: ['commands'], line: 'this list and what Pilot Mode changes' },
 ]
 
@@ -54,7 +55,7 @@ function helpRows(): string[] {
 
 export function helpText(): string {
   return [
-    'Pilot Mode picks the effort for each prompt, and the models of its subagents. It never changes your chat\'s model.',
+    'Pilot Mode picks the effort for each prompt, and the models of its subagents. It changes your chat\'s model only when you ask: /pilot-mode opus.',
     '',
     'Commands:',
     ...helpRows(),

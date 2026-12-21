@@ -4,6 +4,16 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Added
+
+- `/pilot-mode <model>` keeps the chat on a model for the whole session, with routing on: `sonnet`, `opus`, `haiku` (the newest of the family) or a full model id.
+- Pilot Mode uses the newest version of each family. It checks about once a day whether a newer version answers on your account. `latestModels` in `config.json` holds a family on one version.
+
+### Fixed
+
+- Effort routing works on Opus 5.6, Sonnet 5.6 and later. The effort and cache rules matched 5.5 only.
+- A subagent started with no type is listed as `general-purpose`, and toasts name the exact agent type.
+
 ## [0.18.1] - 2026-12-20
 
 ### Fixed

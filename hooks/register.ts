@@ -24,6 +24,7 @@ import { guardianPromptSubmit, guardianSessionEnd, guardianSessionStart, guardia
 import { useV4, v4AgentSpawn, v4SessionStart, v4Append, v4Attachment, v4CommandRun, v4Compact, v4Ext, v4ModelSwitch, v4PromptSubmit, v4Start, v4Snapshot, v4Stop, v4ToolCall, v4TurnComplete, v4TurnStep } from './v4.ts'
 import { setOptions } from './options.ts'
 import { setSources } from './ui/publish.ts'
+import { since55 } from './lib/latest.ts'
 import { registerUi, uiStart } from './ui/register-ui.tsx'
 import { ckAfter, ckBefore, ckEnd, ckInit, ckPromptSubmit, ckTurn } from './cachekeeper.ts'
 
@@ -170,8 +171,8 @@ export function contextFor(v: Verdict, cfg: Config, risks: string[], sourceVersi
   }
 }
 
-// cacheSafe: on the 5.5 models an effort change between requests keeps the prompt cache.
-const cacheSafe = (model: string) => /(sonnet|opus)-5-5/.test(model)
+// cacheSafe: from the 5.5 models on, an effort change between requests keeps the prompt cache.
+const cacheSafe = (model: string) => since55(model) && !/haiku/i.test(model)
 
 // Module state. A reload starts it over, which only means the next prompt is judged again.
 let cfg: Config = DEFAULTS

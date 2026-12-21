@@ -92,7 +92,7 @@ There is nothing to turn on. Pilot Mode starts with every session after you inst
 - **Stop it everywhere:** set `"mode": "off"` in your `config.json`, or set `PILOT_MODE_ROUTER=off`.
 - **Check it is running:** `/pilot-mode setup`.
 
-**It never changes your chat's model.** See [What Pilot Mode can and cannot change](#what-pilot-mode-can-and-cannot-change).
+**It never changes your chat's model on its own.** `/pilot-mode opus` (or `sonnet`, `haiku`, or a full model id) moves the chat to that model and keeps it for the session, with Pilot Mode still setting the effort. See [What Pilot Mode can and cannot change](#what-pilot-mode-can-and-cannot-change).
 
 **Requires** Claude Code **2.1.287 or later** in the terminal. Mods are on by default from that version. The Desktop app needs 2.1.286 or later, and the VS Code extension needs 2.1.299 or later. Tested with Claude Code 2.1.346.
 
@@ -174,6 +174,8 @@ Every prompt takes the cheapest route that is still adequate. Code sets a floor 
 </p>
 
 **Nested sessions.** When the judge reads a prompt as its own long strand of work, Pilot Mode asks the chat to start a nested session for it (the desktop app's `start_session`). It picks a model from the brief first (your chat's, or a cheaper one), then an effort, and names both on the call. Both stay at or below your chat's. Set `"nestedSessions": false` in `config.json` to turn this off.
+
+**Always the newest version.** About once a day Pilot Mode checks whether a newer Haiku, Sonnet or Opus answers on your account. Subagents, nested sessions of another family, the judges and `/pilot-mode <model>` then use it. A chat you already have open keeps its version until you name a model. To hold a family on one version, set `"latestModels": { "opus": "claude-opus-5-5" }` in `config.json`.
 
 **Any model, any effort.** The judge picks from low, medium, high, xhigh and max for your chat and for each subagent. The minimums left are for hard or risky work: a subagent of critical work starts at high (read-only search excepted); in your chat, complex, high-tier or critical work starts at high on Sonnet, the hardest work at high on Opus, and critical work at medium or more on Opus. An automatic retry after a failed check raises effort no further than high. A level you set yourself always wins.
 
