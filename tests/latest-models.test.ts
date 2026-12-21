@@ -79,6 +79,28 @@ describe('the newest model of each family', () => {
     expect(h.probed).toEqual([])
   })
 
+  for (const [refused, end, name] of [
+    [false, 'claude-haiku-5-5', 'a task that ends before the switch lands does not undo it'],
+    [true, 'claude-sonnet-5-5', 'a task that ends before a refused switch still returns to its earlier model'],
+  ] as [boolean, string, string][]) {
+    test(name, async ($, on) => {
+      const h = harness(on, setup({ model: 'claude-sonnet-5-5' }) as never)
+      await h.command($, 'model', 'claude-opus-5-5')
+      await h.submit($, 'tidy the importer notes')
+      await h.step($, h.sessionNow(), undefined, { turnId: 't1' })
+      await h.command($, 'pilot-mode', 'haiku')
+      if (refused) h.failModelCommand('claude-haiku-5-5')
+      const land = h.holdModelCommand('claude-haiku-5-5')
+      await $.turn.complete({ turnId: 't1', reason: 'answer', answer: 'done' } as never)
+      await h.clock.advance(1)
+      expect(h.sessionNow()).toBe('claude-opus-5-5') // the switch is still on its way
+      land()
+      await h.clock.advance(1)
+      expect(h.sessionNow()).toBe(end)
+      if (!refused) expect(h.modelRuns).toEqual(['claude-opus-5-5', 'claude-haiku-5-5'])
+    })
+  }
+
   for (const [word, end, name] of [
     ['haiku', 'claude-sonnet-5-5', 'a refused switch keeps the return of a one-task pick'],
     ['claude-opus-5-5', 'claude-opus-5-5', 'naming the model of a one-task pick keeps the chat on it'],

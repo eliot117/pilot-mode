@@ -216,6 +216,7 @@ const S = {
   oneEffort: null as (OneTask & { effort: Effort }) | null, // an /effort pick, for one task
   holdBack: null as HoldBack | null, // the task is over: requests name the previous model while the picker shows the pick
   restoring: null as string | null, // the model Pilot Mode's own /model is returning to
+  keeping: null as string | null, // the model a `/pilot-mode <model>` switch in progress moves to
   turnOverride: null as Pins | null, // what the prompt's own words fixed for this turn: they beat a one-task pick
   lanePick: null as LanePick | null, // the lane and effort for this prompt (config modelRules)
   laneWork: null as { taskId: string; pick: LanePick } | null, // the task's last general or hard lane: a follow-up resumes it
@@ -1021,7 +1022,7 @@ async function pickModel($: EngineInterface, from: string, to: string) {
 // returnModel runs outside any hook: a command a turn waits on is refused. Until it lands (or if it cannot), requests
 // name the previous model (S.holdBack, applied in v4TurnStep), and the toast says the picker still shows the pick.
 async function returnModel($: EngineInterface, h: HoldBack) {
-  if (S.holdBack !== h) return // a newer pick owns the model now
+  if (S.holdBack !== h || S.keeping) return // a newer pick owns the model now; keepModel settles this return
   if (S.mode !== 'auto') { S.holdBack = null; return } // turned off since: run nothing
   const session = (await sessionModel($).catch(() => '') || '').trim()
   if (session && !sameModel(session, h.chosen)) { S.holdBack = null; return } // the chat moved on by itself
@@ -3427,6 +3428,7 @@ export async function modelCommand($: EngineInterface, word: string): Promise<st
   const effort = S.mode === 'auto' ? 'Pilot Mode still sets the effort.' : 'Routing is off here: /pilot-mode on lets Pilot Mode set the effort.'
   if (before === id) { dropPicks(); S.home = id }
   else {
+    S.keeping = id
     S.restoring = id // the switch event this causes is ours, not a one-task pick
     // A command a turn waits on is refused, so it runs right after this one.
     $.clock.after(0, () => { void keepModel($, id, before) })
@@ -3441,6 +3443,7 @@ async function keepModel($: EngineInterface, id: string, before: string) {
     await $.command.run({ command: 'model', args: id })
     done = sameModel((await sessionModel($)).trim(), id)
   } catch { /* told below */ }
+  S.keeping = null
   if (done) { dropPicks(); S.sessionModel = id; S.home = id; S.appModel = undefined; S.appEffort = undefined }
   else {
     S.restoring = null // a one-task pick still waiting keeps its return
@@ -3448,6 +3451,7 @@ async function keepModel($: EngineInterface, id: string, before: string) {
   }
   await persist($)
   await publish($)
+  if (S.holdBack) await returnModel($, S.holdBack) // refused, and the task ended meanwhile: its return was waiting
 }
 
 // refreshLatest looks for newer models about once a day (lib/latest.ts), and asks the found id again. An unknown id is
@@ -3522,7 +3526,7 @@ function freshSession() {
     learned: EMPTY_LEARNED, learnedTold: undefined, gatedReads: [], consulted: [], consultCounts: {}, consultMs: [], consultLog: [], taskPrompts: [], forkRuns: new Map(), bashEdits: 0, baseline: [], resolvedCounts: {}, switchesThisTask: 0, dropped: {}, rent: null, lastDemand: null, stage: 'implement', workStage: 'implement', verifiedAfterPlan: false, judgedThisStage: false,
     compactedPending: false, requestsInPrompt: 0, basePrefix: 0, compactedAt: 0, basePrefixMeasured: false, lastMessageCount: 0, workflowPending: null, workflowRanTask: undefined,
     signalSeq: 0, signalCompactAt: 0, compactHookSeen: false, toldUserTier: false, sessionMode: null, fableAllowed: false, fableTask: null, fableToldTask: null, wantsSession: false, nestToldTask: null, ledger: emptyLedger(), savings: NO_SAVINGS,
-    judgeBreaker: {}, lastAuto: null, verdictCache: {}, taskDecision: null, decidedPlanMode: false, lastRisk: 'none', newInput: false, lastEffective: null, appEffort: undefined, appModel: undefined, sessionModel: undefined, home: undefined, oneModel: null, oneEffort: null, holdBack: null, restoring: null, turnOverride: null, lanePick: null, laneWork: null, unroutable: false, appPlan: false, ladderNote: null, stopMark: null, editsSeen: 0, taskUsd: 0, budgetTold: false, rescues: {}, rescueBrief: null, watchdogFired: false, stopHeld: false, prefixAtFirstEdit: null, contextHandled: false, priceStepNoted: false, lastMain: null, taskCauses: [], lastRecoveryAt: null, judgeRiskTask: undefined,
+    judgeBreaker: {}, lastAuto: null, verdictCache: {}, taskDecision: null, decidedPlanMode: false, lastRisk: 'none', newInput: false, lastEffective: null, appEffort: undefined, appModel: undefined, sessionModel: undefined, home: undefined, oneModel: null, oneEffort: null, holdBack: null, restoring: null, keeping: null, turnOverride: null, lanePick: null, laneWork: null, unroutable: false, appPlan: false, ladderNote: null, stopMark: null, editsSeen: 0, taskUsd: 0, budgetTold: false, rescues: {}, rescueBrief: null, watchdogFired: false, stopHeld: false, prefixAtFirstEdit: null, contextHandled: false, priceStepNoted: false, lastMain: null, taskCauses: [], lastRecoveryAt: null, judgeRiskTask: undefined,
     preflight: undefined, breakers: {}, lastNoResponse: null, failures: [], pendingErrors: [], signalErrorAt: 0, signalMode: '', compactionPricedAt: 0, haikuOutUntilCompaction: false, lastWorkBand: undefined, effortUnsupported: false, thinkingRisk: false, toldErrorClass: '', toldBreaker: false, firstPrefixSaved: false, inadequate: null, toldInadequateTask: '',
   }
 }

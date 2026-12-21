@@ -152,11 +152,13 @@ export function harness(on: any, setup: Setup) {
   })
   // The engine's own /model and /effort, beneath the plugin's hooks.
   const modelRuns: string[] = []
-  let modelCommandFails = false
+  let modelCommandFails: boolean | string = false // true: every /model; an id: only that one
   on('classic.PostModelSwitch', () => ({}))
-  on('command.run', (_$: unknown, e: { command: string; args: string }) => {
+  let slowModel: { id: string; until: Promise<void> } | null = null
+  on('command.run', async (_$: unknown, e: { command: string; args: string }) => {
     if (e.command === 'model') {
-      if (modelCommandFails) throw new Error('command refused')
+      if (slowModel?.id === e.args) await slowModel.until
+      if (modelCommandFails === true || (modelCommandFails && modelCommandFails === e.args)) throw new Error('command refused')
       modelRuns.push(e.args)
       if (e.args) sessionModel = e.args
     }
@@ -164,7 +166,9 @@ export function harness(on: any, setup: Setup) {
   })
   return {
     probed, modelRuns, sessionNow: () => sessionModel,
-    failModelCommand: (b: boolean) => { modelCommandFails = b },
+    failModelCommand: (b: boolean | string) => { modelCommandFails = b },
+    // Holds a /model to this id until the returned function runs.
+    holdModelCommand: (id: string) => { let go = () => {}; slowModel = { id, until: new Promise<void>((r) => { go = r }) }; return () => go() },
     // The person types /model or /effort.
     command: async ($: any, command: string, args: string) => $.command.run({ command, args, origin: { kind: 'composer' } }),
     // The person picks in the /model picker (or the desktop app's): only the engine's switch event reports it.
