@@ -36,8 +36,8 @@ describe('every state on every surface', () => {
         expect(t).toContain('hm-bar')
         // The only control is the routing toggle, and only on a Pilot Mode session with the router enabled.
         const buttons = (t.match(/"type":"Button"/g) ?? []).length
-        // The bar also carries the history arrow (drawHistoryToggle, hooks/ui/bar.tsx): always one Button, so the count stays exact.
-        expect(buttons).toBe(1 + (view.router.enabled && !view.router.killed && view.router.active ? 1 : 0))
+        // The bar also carries the history arrow (drawHistoryToggle, hooks/ui/bar.tsx): always one Button, and Hide is another, so the count stays exact.
+        expect(buttons).toBe(2 + (view.router.enabled && !view.router.killed && view.router.active ? 1 : 0))
         expect(t).not.toContain('"type":"Svg"')
         // One border only: the host frames the band on desktop and VS Code, so the bar draws none there.
         if (surface !== 'terminal') expect(t).not.toContain('"borderStyle"')
@@ -203,6 +203,79 @@ describe('the 5-hour usage bar', () => {
     expect(row[1]).toBe('42%')
     expect(row[3].length).toBe(8)
     expect(await words(ui)).not.toContain('80%')
+    await ui.unmount()
+  })
+})
+
+describe('Hide folds the display to the model line', () => {
+  // A view with every row Pilot Mode can draw: the 5-hour bar, an alert, a helper, the history and the bar.
+  const full = (name: string, extra: Record<string, unknown> = {}) => {
+    const s = stateOf(name)
+    const u: any = s.usage
+    const v: any = buildView(s.router as any, s.guard as any, { ...u, limits: [{ name: 'five_hour', percent: 37 }] }, s.now)
+    const helpers = [{ type: 'general-purpose', label: 'Write the importer tests', model: 'claude-sonnet-5-5', effort: 'medium', tokens: 48_000, status: 'running' }]
+    return { ...v, router: { ...v.router, helpers }, ...extra }
+  }
+  for (const surface of SURFACES) {
+    test(`${surface}: Hide leaves one line, and a press on it brings every row back`, async ($, on) => {
+      const v = full('auto-normal', { alert: { kind: 'cold', key: 'k', tone: 'cyan', title: 'Cache is cold', line: 'x', actions: [] } })
+      seed(on, 'auto-normal', v)
+      on('ui.render', (_$: any, e: any) => { const { Text } = (_$ as any).ui.resolve(e); return <Text>other mod</Text> })
+      const ui = await $.ui.mount(BAND(surface, 100, { isWorking: true }))
+      const stable = async () => (await text(ui)).replace(/"handle":\d+/g, '') // each draw numbers its buttons anew
+      const before = await stable()
+      for (const k of ['hm-usage', 'hm-history-panel', 'hm-helpers', 'hm-bar', 'Cache is cold']) expect(before).toContain(k)
+      await ui.press({ key: 'hm-hide' })
+      await ui.redraw()
+      const hidden = await text(ui)
+      for (const k of ['hm-usage', 'hm-history', 'hm-bar', 'hm-helpers', 'hm-switch', 'hm-hide', 'Cache is cold']) expect(hidden).not.toContain(k)
+      expect(hidden).toContain('other mod')
+      expect((await ui.find({ key: 'hm-show' }))?.text).toBe('✦ Sonnet 5.5 · High')
+      await ui.press({ key: 'hm-show' })
+      await ui.redraw()
+      expect(await stable()).toBe(before)
+      await ui.unmount()
+    })
+  }
+  test('with no task running, the line names the model the last task used most', async ($, on) => {
+    const row = (model: string, effort: string, input: number) => ({ model, effort, role: 'main', input, output: 0, cacheRead: 0, cacheWrite: 0, purposes: [] })
+    const v = full('auto-normal')
+    seed(on, 'auto-normal', { ...v, router: { ...v.router, lastRun: { rows: [row('claude-opus-5-6', 'medium', 900), row('claude-haiku-5-5', 'low', 100)] } } })
+    const ui = await $.ui.mount(BAND('desktop'))
+    await ui.press({ key: 'hm-hide' })
+    await ui.redraw()
+    expect((await ui.find({ key: 'hm-show' }))?.text).toBe('✦ Opus 5.6 · Medium')
+    await ui.press({ key: 'hm-show' })
+    await ui.unmount()
+  })
+  test('a judge that stopped answering still says so on the line', async ($, on) => {
+    seed(on, 'auto-normal', full('auto-normal', { alert: { kind: 'judge', key: 'k', tone: 'error', title: 'Judges not answering', line: 'x', actions: [] } }))
+    const ui = await $.ui.mount(BAND('desktop'))
+    await ui.press({ key: 'hm-hide' })
+    await ui.redraw()
+    expect((await ui.find({ key: 'hm-show' }))?.text).toContain('Judges not answering')
+    await ui.press({ key: 'hm-show' })
+    await ui.unmount()
+  })
+  test('in a terminal, the bar with its buttons fits the width it is given', async ($, on) => {
+    const s = stateOf('auto-normal')
+    seed(on, 'auto-normal', buildView({ ...s.router, ledger: { ...(s.router as any).ledger, tokens: 52_000 } } as any, s.guard as any, s.usage as any, s.now))
+    for (let cols = 42; cols <= 100; cols++) {
+      const ui = await $.ui.mount(BAND('terminal', cols))
+      const bar: any = await ui.find({ key: 'hm-bar' })
+      // The frame and its padding take 4 cells; the rest is every text and button label in the row.
+      expect([...String(bar.text)].length + 4).toBeLessThanOrEqual(cols)
+      expect(String(bar.text)).toMatch(/Hide.*Sonnet 5\.5.*High.*on$/)
+      await ui.unmount()
+    }
+  })
+  test('a paused turn still says so on the line', async ($, on) => {
+    seed(on, 'guardian-pause') // the alert as view.ts builds it, not a made-up one
+    const ui = await $.ui.mount(BAND('desktop'))
+    await ui.press({ key: 'hm-hide' })
+    await ui.redraw()
+    expect((await ui.find({ key: 'hm-show' }))?.text).toContain('Guardian paused the turn')
+    await ui.press({ key: 'hm-show' })
     await ui.unmount()
   })
 })

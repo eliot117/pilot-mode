@@ -11,7 +11,7 @@ import { currentOptions, storedOptions } from '../options.ts'
 import { appearanceOf, tokensFor } from './tokens.ts'
 import { barSegments, barText, cacheText, type Metric } from './view.ts'
 import { publish, snapshotView, isUiOff } from './publish.ts'
-import { drawAlert, drawBar, drawHelpers, drawHistory, drawUsageBar, type Ctx } from './bar.tsx'
+import { drawAlert, drawBar, drawHelpers, drawHiddenLine, drawHistory, drawUsageBar, isBarHidden, type Ctx } from './bar.tsx'
 import { detailsText } from './details.tsx'
 import * as cmd from './commands.ts'
 import { switchMod, toggleRouting } from './switch.ts'
@@ -52,6 +52,7 @@ async function cFacts($: EngineInterface): Promise<cmd.Facts> {
   const root = String($.plugin.root)
   const manifest = await json(`${root}/.claude-plugin/plugin.json`)
   return {
+    folded: isBarHidden(),
     version: String(manifest.version ?? 'unknown'), root, home: str(await safe($.env.get('HOME'), null)), config: await json(`${root}/config.json`),
     env: {
       PILOT_MODE_ROUTER: str(await safe($.env.get('PILOT_MODE_ROUTER'), null)), PILOT_MODE_UI: str(await safe($.env.get('PILOT_MODE_UI'), null)),
@@ -136,6 +137,8 @@ export function registerUi(on: On) {
       scheduleTick($, now, v)
       // The 5-hour usage bar goes first, at the very top. Then what other mods draw above the prompt (Cache Clock, reflect): this bar sits under them.
       const below = await next(e)
+      // Hidden: only the model line. Other mods' rows stay, because they can hold buttons that wait for an answer.
+      if (isBarHidden()) return <Box key="hm-col" flexDirection="column">{below}{drawHiddenLine($, c, v, !!e.props?.isWorking)}</Box>
       return <Box key="hm-col" flexDirection="column">{drawUsageBar(c, v)}{below}{v.alert ? drawAlert(c, v.alert) : null}{drawHelpers(c, v)}{drawHistory(c, v)}{drawBar($, c, v, o.metrics as Metric[], o.layout === 'minimal', !!e.props?.isWorking)}</Box>
     } catch (err) {
       lastUiError = `band: ${String((err as Error)?.message ?? err).replace(/\s+/g, ' ').slice(0, 200)}`

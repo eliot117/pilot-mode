@@ -99,6 +99,8 @@ test('settings keeps a space between every label and its value', () => {
 })
 
 test('debug says idle for the stage when the session is not on the Pilot Mode model', () => {
+  assert.match(setupText(viewWith({ active: true }), facts({ folded: true })), /folded to one line/)
+  assert.match(settingsText(viewWith({ active: true }), facts({ folded: true })), /bar\s+folded to one line/)
   assert.match(debugText(viewWith({ active: false }), facts(), NOW), /stage\s+idle/)
   assert.doesNotMatch(debugText(viewWith({ active: true }), facts(), NOW), /stage\s+idle/)
 })
