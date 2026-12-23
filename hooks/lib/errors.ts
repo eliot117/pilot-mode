@@ -21,7 +21,7 @@ export function classifyError(word: string | undefined, detail = ''): ErrorActio
   const w = String(word ?? '').toLowerCase()
   if (w === 'cancel' || w === 'aborted') return { kind: 'ignore', why: 'the person interrupted' }
   if (w === 'max_output_tokens') return { kind: 'ignore', why: 'the answer hit its output limit' }
-  if (CREDENTIALS.has(w)) return { kind: 'notify', why: w, toast: `Pilot Mode: the provider refused the request (${w.replace(/_/g, ' ')}). Another model will not help: fix the account or the credentials.` }
+  if (CREDENTIALS.has(w)) return { kind: 'notify', why: w, toast: `The provider refused the request (${w.replace(/_/g, ' ')}). Another model will not help: fix the account or the credentials.` }
   if (w === 'invalid_request') return CONTEXT.test(detail) ? { kind: 'context', why: 'the prompt does not fit the context window' } : { kind: 'effort-unsupported', why: 'invalid request after a route rewrite' }
   if (w === 'model_not_found') return { kind: 'breaker', why: w, threshold: 1, cooldownMs: 30 * 60_000 }
   if (w === 'rate_limit' || w === 'overloaded' || w === 'server_error') return { kind: 'breaker', why: w, threshold: 3, cooldownMs: 2 * 60_000 }

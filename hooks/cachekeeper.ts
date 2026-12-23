@@ -193,13 +193,13 @@ export async function ckPromptSubmit($: EngineInterface, e: any, next: any) {
     }
     const choice = choiceOf(answer)
     v4NoteCache({ ...rec, choice })
-    if (choice === 'cancel') { try { toast($, 'Pilot Mode: cancelled before a cold cache rewrite.') } catch {} ; return { drop: 'Cancelled by Pilot Mode before a cold cache rewrite' } }
+    if (choice === 'cancel') { try { toast($, 'Cancelled before a cold cache rewrite.') } catch {} ; return { drop: 'Cancelled by Pilot Mode before a cold cache rewrite' } }
     if (choice === 'compact') { try { await compact($) } catch {} }
     if (choice === 'keep') {
       H = optIn(H, true); optSet = true
       await save($)
       userOff = false
-      try { toast($, 'Pilot Mode: it will keep big chats warm when that pays. /pilot-mode keepwarm off turns it off.') } catch {}
+      try { toast($, 'Big chats stay warm when that pays. /pilot-mode keepwarm off turns it off.') } catch {}
     }
     return next(e)
   } catch { return next(e) }
@@ -220,7 +220,7 @@ export async function learnedCommand($: EngineInterface, rest: string): Promise<
     H = { ...H, scan: true }; scanned = true
     await save($)
     void learn($, gen)
-    return 'Pilot Mode will now read your own Claude Code transcripts (~/.claude/projects, every project) in the background, a few files at a time. It keeps counts only: request times, sizes, the model family, whether a request called a tool, and how many prompts you typed. It never stores or sends text. /pilot-mode learned shows the result, and /pilot-mode learned reset turns this off and clears it.'
+    return 'Now reading your own Claude Code transcripts (~/.claude/projects, every project) in the background, a few files at a time. It keeps counts only: request times, sizes, the model family, whether a request called a tool, and how many prompts you typed. It never stores or sends text. /pilot-mode learned shows the result, and /pilot-mode learned reset turns this off and clears it.'
   }
   const { learned, learning } = v4Learned()
   return learnedText({ habits: H, learned, now: await clockNow($), keepWarm: c.keepWarm, learning, consent: c.learnFromHistory || H.scan, rulebook: v4Rulebook() })
@@ -273,7 +273,7 @@ async function onTick($: EngineInterface, g: number) {
       if (!real) return
       kw = { ...kw, on: false, stopped: d.reason, halted: d.halt ? d.reason : kw.halted }
       v4NoteCache({ kind: 'keepwarm', at, event: 'stop', reason: d.reason, pings: kw.pings, pingUsd: r4(kw.pingUsd) })
-      if (!/expired|time ran out/.test(d.reason)) { try { toast($, `Pilot Mode: keep warm stopped: ${d.reason}.`) } catch {} }
+      if (!/expired|time ran out/.test(d.reason)) { try { toast($, `Keep warm stopped: ${d.reason}.`) } catch {} }
       return
     }
     const c = ckConfig(v.cfg)
@@ -304,6 +304,6 @@ async function onTick($: EngineInterface, g: number) {
     gap = gap ?? { champ: 0, chal: 0, real: 0, realUsd: 0 }
     gap.real += 1; gap.realUsd += usd
     v4NoteCache({ kind: 'keepwarm', at, event: 'ping', cacheRead: u?.cacheRead ?? null, cacheWrite: u?.cacheWrite ?? null, usd: r4(usd), why: gt.use.why, rule: gt.active, stopped: kw.stopped })
-    if (kw.stopped) { try { toast($, `Pilot Mode: keep warm stopped: ${kw.stopped}.`) } catch {} }
+    if (kw.stopped) { try { toast($, `Keep warm stopped: ${kw.stopped}.`) } catch {} }
   } catch {} finally { ticking = false }
 }

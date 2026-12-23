@@ -234,7 +234,7 @@ async function coldHint($: EngineInterface): Promise<string | null> {
     const live = (await agents($)).filter((a) => a.status === 'pending' || a.status === 'running' || a.status === 'waiting')
     if (live.length) return null
     coldHintAt = now
-    return `Pilot Mode: the prompt cache went cold (${Math.round(idleMin)} min idle), so this message re-writes about ${Math.round(tokens / 1000)}k tokens. Next time, /compact before a long break.`
+    return `The prompt cache went cold (${Math.round(idleMin)} min idle), so this message re-writes about ${Math.round(tokens / 1000)}k tokens. Next time, /compact before a long break.`
   } catch { return null }
 }
 
@@ -266,7 +266,7 @@ async function routePrompt($: EngineInterface, e: any, next: any) {
       v = { path: 'change', effort: cfg.fallbackEffort, why: 'judge unavailable', by: 'fallback' }
       if (!toldJudgeDown) {
         toldJudgeDown = true
-        $.ui.toast(`Pilot Mode: the Haiku judge did not answer (${r.isAnswered ? 'unreadable reply' : 'reason' in r ? r.reason : 'no answer'}). Prompts run on Sonnet at ${cfg.fallbackEffort} effort until it does.`)
+        $.ui.toast(`The Haiku judge did not answer (${r.isAnswered ? 'unreadable reply' : 'reason' in r ? r.reason : 'no answer'}). Prompts run on Sonnet at ${cfg.fallbackEffort} effort until it does.`)
       }
     }
     if (named) v = { ...v, effort: named, by: 'named' }
@@ -275,7 +275,7 @@ async function routePrompt($: EngineInterface, e: any, next: any) {
   v = applyRules(v, risks, cfg)
   const capped = capEffort(v.effort, await limitShare($), cfg)
   if (capped !== v.effort) {
-    if (!toldSaveMode) { toldSaveMode = true; $.ui.toast(`Pilot Mode save mode: a usage limit is past ${cfg.saveModePercent}%, so effort is capped at medium.`) }
+    if (!toldSaveMode) { toldSaveMode = true; $.ui.toast(`Save mode: a usage limit is past ${cfg.saveModePercent}%, so effort is capped at medium.`) }
     v = { ...v, effort: capped }
   }
   current = v
@@ -332,7 +332,7 @@ export const register: Register = (on, options) => {
       prompt: `${transcript}\n\n---\nWrite the summary now.${e.instructions?.trim() ? `\nThe user asked the summary to keep or stress: ${e.instructions.trim()}` : ''}`,
     }).catch(() => null)
     if (!r || !r.isAnswered || r.text.trim().length < 200) {
-      $.ui.toast("Pilot Mode: Haiku could not write the summary, so the chat's own model compacts.")
+      $.ui.toast("Haiku could not write the summary, so the chat's own model compacts.")
       return next(e)
     }
     await debug($, { ev: 'compact', chars: transcript.length, usage: r.usage })

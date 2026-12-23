@@ -2,6 +2,7 @@
 // The text of the /pilot-mode subcommands (hooks/ui/commands.ts): pure functions of the view model.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { readdirSync, readFileSync } from 'node:fs'
 
 import { SUBCOMMANDS, parse, resolve, helpText, setupText, settingsText, debugText, unknownText, usageLine } from '../hooks/ui/commands.ts'
 import { buildView } from '../hooks/ui/view.ts'
@@ -13,6 +14,24 @@ const facts = (over = {}) => ({
   env: { PILOT_MODE_ROUTER: null, PILOT_MODE_UI: null, PILOT_MODE_GUARDIAN: null }, ...over,
 })
 const viewWith = (r = {}, g = {}) => buildView(router(r), guard(g), usage(), NOW)
+
+test('no notice repeats the name: the app puts "pilot-mode: " in front of every toast and command reply', () => {
+  const v = viewWith({ active: true })
+  for (const t of [helpText(), setupText(v, facts()), settingsText(v, facts()), debugText(v, facts(), NOW)]) assert.doesNotMatch(t, /^Pilot Mode/)
+  // Every toast and every returned command text in hooks/, by source. The footer line keeps the name (the app draws it
+  // with none), and so do the notes and refusals the model reads.
+  const root = new URL('../hooks/', import.meta.url)
+  let toasts = 0
+  for (const f of readdirSync(root, { recursive: true }).map(String).filter((f) => /\.tsx?$/.test(f))) {
+    readFileSync(new URL(f.replaceAll('\\', '/'), root), 'utf8').split('\n').forEach((line, i) => {
+      if (/^\s*\/\//.test(line)) return
+      if (/toast\(/.test(line)) toasts++
+      assert.doesNotMatch(line, /toast\(.*['"`]Pilot Mode\b(?! (as|README))/, `${f}:${i + 1}`)
+      assert.doesNotMatch(line, /(toast\((\$, )?|toast: |text: |^\s*[?:] |return )['"`]Pilot Mode(:| (is|will|setup|settings|debug|save)\b)/, `${f}:${i + 1}`)
+    })
+  }
+  assert.ok(toasts > 25, `the scan saw ${toasts} toasts`)
+})
 
 test('parse splits the subcommand from the rest, and lowercases the subcommand only', () => {
   assert.deepEqual(parse('  Debug  '), { sub: 'debug', rest: '' })

@@ -196,7 +196,7 @@ describe('judge router: effort control', () => {
     const h = harness(on, { limit: 85, judge: '{"path":"change","effort":"high","why":"hard bug"}' })
     const out = await h.submit($, 'find the race in the retry loop')
     expect(out.context[0]).toContain('effort medium')
-    expect(h.toasts.some((t) => t.includes('save mode'))).toBe(true)
+    expect(h.toasts.some((t) => t.includes('Save mode'))).toBe(true)
   })
 })
 

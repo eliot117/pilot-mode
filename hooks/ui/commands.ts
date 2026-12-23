@@ -56,7 +56,7 @@ function helpRows(): string[] {
 
 export function helpText(): string {
   return [
-    'Pilot Mode picks the effort for each prompt, and the models of its subagents. It changes your chat\'s model only when you ask: /pilot-mode opus.',
+    'Picks the effort for each prompt, and the models of its subagents. It changes your chat\'s model only when you ask: /pilot-mode opus.',
     '',
     'Commands:',
     ...helpRows(),
@@ -81,7 +81,7 @@ const home = (s: string, h: string | null) => (h && s.startsWith(h) ? `~${s.slic
 export function setupText(v: View, f: Facts): string {
   const r = v.router
   const picker = String(f.config.pickerModel ?? 'claude-sonnet-5-5[1m]')
-  const lines = ['Pilot Mode setup', '', `✓ The mod is loaded (version ${f.version}).`]
+  const lines = ['Setup', '', `✓ The mod is loaded (version ${f.version}).`]
   if (!r.enabled) lines.push('✗ The router is off in config.json (router is not "v4"). Pilot Mode does not route.')
   else if (r.killed) lines.push('✗ PILOT_MODE_ROUTER=off is set. Unset it to route.')
   else lines.push('✓ The router is enabled.')
@@ -110,7 +110,7 @@ export function settingsText(v: View, f: Facts): string {
   const row = (k: string, val: unknown, how: string) => `  ${k.padEnd(27)}${String(val).padEnd(24)}${how}`
   const modeHow = r.sessionMode ? '/pilot-mode on|off (this session)' : r.killed ? 'PILOT_MODE_ROUTER' : 'config.json or /plugin configure'
   return [
-    'Pilot Mode settings',
+    'Settings',
     '',
     row('routing mode', r.mode, modeHow),
     row('policy', r.policy, 'config.json: policy'),
@@ -136,7 +136,7 @@ export function debugText(v: View, f: Facts, now: number): string {
   const r = v.router, g = v.guard
   const age = (t: number | null) => (t ? `${Math.max(0, Math.round((now - t) / 1000))}s ago` : 'never')
   return [
-    'Pilot Mode debug. Paste this in your issue. It holds no prompt text.',
+    'Debug report. Paste this in your issue. It holds no prompt text.',
     '',
     `version          ${f.version}`,
     `plugin root      ${home(f.root, f.home)}`,

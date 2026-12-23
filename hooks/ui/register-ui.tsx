@@ -84,13 +84,13 @@ export function registerUi(on: On) {
     try {
       return { text: await switchMod($, String((e as { args?: unknown }).args ?? '')) }
     } catch (err) {
-      return { text: `Pilot Mode: ${String((err as Error)?.message ?? err).slice(0, 160)}` }
+      return { text: `Error: ${String((err as Error)?.message ?? err).slice(0, 160)}` }
     }
   })
   on('command.run', { command: 'pilot-mode' }, async ($, e) => {
     try {
       const v = await snapshotView($)
-      if (!v) return { text: 'Pilot Mode is starting.' }
+      if (!v) return { text: 'Starting.' }
       const now = Date.now()
       const { sub, rest } = cmd.parse(e.args)
       const asModel = await modelCommand($, sub)
@@ -117,7 +117,7 @@ export function registerUi(on: On) {
         default: return { text: `${head}${v.alert ? `\n${v.alert.title}. ${v.alert.line}` : ''}${lastUiError ? `\nUI: the last drawing fell back to Claude Code's own (${lastUiError})` : ''}` }
       }
     } catch (err) {
-      return { text: `Pilot Mode: ${String((err as Error)?.message ?? err).slice(0, 160)}` }
+      return { text: `Error: ${String((err as Error)?.message ?? err).slice(0, 160)}` }
     }
   })
 
