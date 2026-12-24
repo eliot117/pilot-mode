@@ -150,10 +150,12 @@ export function drawBar($: EngineInterface, c: Ctx, v: View, metrics: Metric[], 
       <Box key="hm-items" flexDirection="row" flexGrow={1} flexShrink={1} overflow="hidden" {...(c.term ? {} : { flexWrap: 'wrap', height: 1 })}>
         {segs.map(item)}
       </Box>
-      <Text> </Text>
-      {drawHide($, c)}
-      {toggle ? <Text> </Text> : null}
-      {toggle}
+      <Box key="hm-buttons" flexDirection="row" flexShrink={0}>
+        <Text> </Text>
+        {drawHide($, c)}
+        {toggle ? <Text> </Text> : null}
+        {toggle}
+      </Box>
     </Box>
   )
 }

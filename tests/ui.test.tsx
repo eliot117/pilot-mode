@@ -69,6 +69,16 @@ describe('what the bar says', () => {
     expect(t).toContain('Opus 5.5')
     await ui.unmount()
   })
+  test('with routing off the toggle reads OFF, and only the status items wrap', async ($, on) => {
+    seed(on, 'routing-off')
+    const ui = await $.ui.mount(BAND('desktop', 100))
+    expect(String(((await ui.find({ key: 'hm-buttons' })) as any).text)).toBe(' Hide ◦ OFF')
+    const props = async (key: string) => ((await ui.find({ key })) as any).props
+    expect((await props('hm-items')).flexWrap).toBe('wrap')
+    expect((await props('hm-bar')).flexWrap).toBe(undefined)
+    expect((await props('hm-buttons')).flexShrink).toBe(0)
+    await ui.unmount()
+  })
   test('the toggle reads ON or OFF, with Hide just left of it, and a press leaves the bar drawing', async ($, on) => {
     seed(on, 'auto-normal')
     const ui = await $.ui.mount(BAND('vscode', 100))
