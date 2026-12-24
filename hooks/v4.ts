@@ -40,7 +40,7 @@ import { assessCompletion, blockReason, extractObligations, observeRun, publicOb
 import { budgetNote, budgetState, recordUsd } from './lib/budget.ts'
 import { snapshotsToDrop } from './lib/snapshots.ts'
 import { builderNote, haikuPriceStep, priceRecovery, recovery, rescueMode, rescueNote, resolveExecution, unproductive, v6RaiseAllowed } from './lib/execution.ts'
-import { checkKey, checkPassed, EMPTY_LADDER, escalation, evidencePacket, failKey, failingTests, failureOf, failureStep, isScratchRun, isStashRun, normalize, onlyPreexisting, ownTest, fnv1a, isCheck, isRevert, markFlaky, notRun, onlyMissingTools, reviewerBlocked, scopeGrew, withPipefail, workLost, writesFiles } from './lib/failures.ts'
+import { checkKey, checkPassed, EMPTY_LADDER, escalation, evidencePacket, failKey, failingTests, failureOf, failureStep, isScratchRun, isStashRun, normalize, onlyPreexisting, ownTest, fnv1a, isCheck, isRevert, markFlaky, notRun, onlyMissingTools, reviewerBlocked, scopeGrew, sentence, withPipefail, workLost, writesFiles } from './lib/failures.ts'
 import { classifyOperation } from './lib/operations.ts'
 import { applyPins, commandChoice, readAppChoice, turnAxes, type Pins } from './lib/pins.ts'
 import { LANE_RULES, configRank, laneConfig, pickRank, type LanePick } from './lib/rules.ts'
@@ -351,7 +351,7 @@ async function loadV4($: EngineInterface) {
   if (wanted !== 'auto' && wanted !== 'legacy' && !S.toldPolicy) {
     S.toldPolicy = true
     S.records.push({ v: 1, kind: 'policy-note', at: Date.now(), sessionId: S.sessionId, asked: wanted.slice(0, 20), running: 'legacy', why: wanted === 'v4.1' ? 'v4.1 was replaced by auto' : 'unknown policy' })
-    try { $.ui.toast(`Pilot Mode: policy "${wanted.slice(0, 20)}" is not available${wanted === 'v4.1' ? ' (replaced by "auto")' : ''}; running "legacy".`) } catch {}
+    try { $.ui.toast(`Policy "${wanted.slice(0, 20)}" is not available${wanted === 'v4.1' ? ' (replaced by "auto")' : ''}; running "legacy".`) } catch {}
   }
   S.prefixEstimate = await loadPrefixEstimate($)
   // Thinking guard: read what Claude Code is configured with (never the request, which the mod cannot see).
@@ -631,7 +631,7 @@ function taskBoundary($: EngineInterface, text: string, answer: JudgeAnswer | nu
   let reason: 'none' | 'reset' | 'new-task' = S.resetPending ? 'reset' : 'none'
   if (boundary) {
     if (S.envelope && S.envelope.status === 'open' && S.envelope.reviewRequired.value && !S.envelope.verified && S.mode === 'auto')
-      $.ui.toast(`Pilot Mode: the previous task still had a required review (${S.envelope.reviewRequired.because[0]}).`)
+      $.ui.toast(`The previous task still had a required review (${S.envelope.reviewRequired.because[0]}).`)
     // The ending task's consults take their outcome before its edit log and envelope go.
     settleConsults(at, { taskEnded: true, verified: S.completionState === 'verified' })
     const risk = prospectiveRisk(text, answer ? { risk: maxRisk(answer.risk, answer.consequence ?? 'none'), why: answer.riskWhy } : null)
@@ -718,7 +718,7 @@ async function decide($: EngineInterface, text: string, midTurn: boolean, attach
     judgeInfo = { called: true, ms: j.ms, ok: !!j.answer, usd: j.usd }
     if (!answer) {
       method = 'fallback'
-      if (!S.toldJudgeDown && S.mode === 'auto') { S.toldJudgeDown = true; $.ui.toast('Pilot Mode: the Haiku judge did not answer, so routing keeps the current model until it does.') }
+      if (!S.toldJudgeDown && S.mode === 'auto') { S.toldJudgeDown = true; $.ui.toast('The Haiku judge did not answer, so routing keeps the current model until it does.') }
     }
   }
 
@@ -971,7 +971,7 @@ async function noteAppChoice($: EngineInterface, e: any, at: number) {
   if (c.unroutable !== S.unroutable) {
     S.unroutable = c.unroutable
     record('model', c.unroutable ? 'unroutable' : 'routable', c.unroutable ? 'the app model is outside the routed families' : 'the app model is routable again')
-    if (c.unroutable) $.ui.toast(`Pilot Mode: it does not route ${String(e.model).slice(0, 40)}. Those requests run as the app sends them.`)
+    if (c.unroutable) $.ui.toast(`No routing for ${String(e.model).slice(0, 40)}. Those requests run as the app sends them.`)
   }
   // Outside the routed families nothing routed stays waiting.
   if (c.unroutable) { S.pending = null; S.heldRoute = null; S.current = null }
@@ -1035,7 +1035,7 @@ async function returnModel($: EngineInterface, h: HoldBack) {
   } catch { /* the engine refused: requests keep naming the previous model */ }
   if (S.holdBack !== h) return
   if (back) { S.holdBack = null; S.sessionModel = h.model; S.home = h.model }
-  $.ui.toast(back ? `Pilot Mode: that task is done. The chat is back on ${h.model}.` : `Pilot Mode: that task is done. Requests go back to ${h.model}; the model picker still shows ${h.chosen}.`)
+  $.ui.toast(back ? `That task is done. The chat is back on ${h.model}.` : `That task is done. Requests go back to ${h.model}; the model picker still shows ${h.chosen}.`)
   await persist($)
   await publish($)
 }
@@ -1283,8 +1283,8 @@ async function decideAuto($: EngineInterface, text: string, midTurn: boolean, at
   const plan = planAuto(inputFor(verdicts))
   for (const n of plan.notes) verdictRec[n.family] = { model: n.family, effort: n.effort, why: '', ok: false, cached: false, fallback: n.fallback }
   if (plan.fallback) method = 'fallback'
-  if (plan.fallback && !S.toldJudgeDown && S.mode === 'auto') { S.toldJudgeDown = true; $.ui.toast('Pilot Mode: a judge did not answer, so routing keeps the current model until it does.') }
-  if (plan.learnedBucket && S.learnedTold !== env.taskId) { S.learnedTold = env.taskId; S.records.push({ v: 1, kind: 'learned', at, sessionId: S.sessionId, taskId: env.taskId, bucket: plan.learnedBucket }); $.ui.toast(`Pilot Mode: tasks like this needed Opus here before, so this one starts on Opus.`) }
+  if (plan.fallback && !S.toldJudgeDown && S.mode === 'auto') { S.toldJudgeDown = true; $.ui.toast('A judge did not answer, so routing keeps the current model until it does.') }
+  if (plan.learnedBucket && S.learnedTold !== env.taskId) { S.learnedTold = env.taskId; S.records.push({ v: 1, kind: 'learned', at, sessionId: S.sessionId, taskId: env.taskId, bucket: plan.learnedBucket }); $.ui.toast(`Tasks like this needed Opus here before, so this one starts on Opus.`) }
 
   // Call 2, only when needed: one effortless call about the model that could win. Its effort is valid for that model only.
   const second = plan.secondJudge
@@ -1455,7 +1455,7 @@ export async function v4SessionStart($: EngineInterface, e: any, next: any) {
   const add = sessionArgs(e, { model, parent: fable ? 'fable' : parent, effort: hp?.effort ?? null, chatEffort: S.current?.effort ?? null, chatModel })
   if (!add.model && !add.effort) return noteSession($, e, await next(e), chatModel, S.current?.effort ?? null)
   const named = add.model ? familyOf(add.model) : e.model ?? null // the pick after the cap, else the call's own
-  $.ui.toast(`Pilot Mode: nested session on ${named ?? 'the chat model'}${add.effort ? ` at ${add.effort}` : ''}.`)
+  $.ui.toast(`Nested session on ${named ?? 'the chat model'}${add.effort ? ` at ${add.effort}` : ''}.`)
   S.records.push({ v: 1, kind: 'spawn', at: await now($), sessionId: S.sessionId, taskId: S.envelope?.taskId ?? 'none', type: 'nested-session', to: named, effort: add.effort, why: hp?.why ?? tp?.why ?? 'nested session' })
   const sent = { ...e, ...add }
   return noteSession($, sent, await next(sent), chatModel, S.current?.effort ?? null)
@@ -1661,7 +1661,7 @@ async function reconcileErrors($: EngineInterface, t: number) {
       // Only the request's effort was rewritten: the model is not at fault. An unsupported-effort word turns effort
       // changes off; every other class is recorded and leaves the model alone.
       if (act.kind === 'effort-unsupported') S.effortUnsupported = true
-      if (act.kind === 'effort-unsupported' && S.toldErrorClass !== err.error) { S.toldErrorClass = err.error; $.ui.toast('Pilot Mode: the API refused a request with a rewritten effort. Effort changes are off for this session; the model route still applies.') }
+      if (act.kind === 'effort-unsupported' && S.toldErrorClass !== err.error) { S.toldErrorClass = err.error; $.ui.toast('The API refused a request with a rewritten effort. Effort changes are off for this session; the model route still applies.') }
     } else if (act.kind === 'breaker') {
       const b = S.breakers[f.key]
       if (b) S.breakers = { ...S.breakers, [f.key]: { ...b, class: err.error, threshold: act.threshold, cooldownMs: act.cooldownMs, openUntil: b.failures >= act.threshold ? f.at + act.cooldownMs : 0 } }
@@ -1673,7 +1673,7 @@ async function reconcileErrors($: EngineInterface, t: number) {
       if (S.lastNoResponse?.key === f.key) S.lastNoResponse = null // undone once: a cancel at the turn's end must not undo it again
       if (act.kind === 'effort-unsupported') S.effortUnsupported = true
       if (act.kind === 'notify' && S.toldErrorClass !== err.error) { S.toldErrorClass = err.error; $.ui.toast(act.toast) }
-      if (act.kind === 'effort-unsupported' && S.toldErrorClass !== err.error) { S.toldErrorClass = err.error; $.ui.toast('Pilot Mode: the API refused a rerouted request. Effort changes are off for this session; the model route still applies.') }
+      if (act.kind === 'effort-unsupported' && S.toldErrorClass !== err.error) { S.toldErrorClass = err.error; $.ui.toast('The API refused a rerouted request. Effort changes are off for this session; the model route still applies.') }
     }
     S.records.push({ v: 1, kind: 'provider-error', at: t, sessionId: S.sessionId, model: f.model, class: err.error, action: act.kind, why: act.why }) // no error text: an API 400 can echo the prompt
   }
@@ -1857,7 +1857,7 @@ export async function v4PromptSubmit($: EngineInterface, e: any, next: any) {
   if (S.providerGuard && !S.toldGuard) {
     S.toldGuard = true
     S.records.push({ v: 1, kind: 'guard', at, sessionId: S.sessionId, provider: S.provider, reason: 'auto mode is unverified on this provider: observing only (shadow)' })
-    $.ui.toast(`Pilot Mode: auto routing is not verified on ${S.provider}; observing only. Claude Code runs as usual.`)
+    $.ui.toast(`Auto routing is not verified on ${S.provider}; observing only. Claude Code runs as usual.`)
   }
   if (S.mode === 'shadow') { dropPicks(); S.lastPromptText = text; S.turnPrompt.set('next', { text, at }); await publish($); return next(e) }
   // Outside the routed families there is no judge call and nothing to apply, unless the prompt names an effort.
@@ -1894,10 +1894,10 @@ export async function v4PromptSubmit($: EngineInterface, e: any, next: any) {
   // Fable, when the person allowed it and the judge said this task needs it: ask for one Fable subagent. Once a task,
   // and never when the chat itself already runs Fable.
   const fable = S.fableAllowed && fableNeeded(S.lastAuto, env.taskId) && S.fableToldTask !== env.taskId && !isFable(S.appModel ?? S.sessionModel ?? '') ? FABLE_NOTE : null
-  if (fable) { S.fableToldTask = env.taskId; $.ui.toast('Pilot Mode: this task needs Fable. Asking for one general-purpose subagent on Fable; your chat keeps its model.') }
+  if (fable) { S.fableToldTask = env.taskId; $.ui.toast('This task needs Fable. Asking for one general-purpose subagent on Fable; your chat keeps its model.') }
   const nest = S.cfg.nestedSessions && S.wantsSession && S.nestToldTask !== env.taskId ? NEST_NOTE : null
   S.wantsSession = false
-  if (nest) { S.nestToldTask = env.taskId; $.ui.toast('Pilot Mode: this work looks like its own strand. Asking for a nested session.') }
+  if (nest) { S.nestToldTask = env.taskId; $.ui.toast('This work looks like its own strand. Asking for a nested session.') }
   const parts = [header, state, fable, nest, S.ladderNote].filter(Boolean) as string[]
   S.ladderNote = null
   if (state) {
@@ -1907,7 +1907,7 @@ export async function v4PromptSubmit($: EngineInterface, e: any, next: any) {
   S.resetPending = false
   if (d.inadequate && S.toldInadequateTask !== env.taskId) {
     S.toldInadequateTask = env.taskId // told once per task
-    $.ui.toast(`Pilot Mode: no available model fully meets this task (${d.inadequate.shortfall} band short). Running ${d.inadequate.route}. Checks and review stay required.`)
+    $.ui.toast(`No available model fully meets this task (${d.inadequate.shortfall} band short). Running ${d.inadequate.route}. Checks and review stay required.`)
   }
   barLine($, d.route)
   if (d.strategy === 'engineering-workflow') S.workflowPending = { taskId: env.taskId, source: d.override ? 'user' : 'auto', called: false }
@@ -2096,7 +2096,7 @@ export async function* v4TurnStep($: EngineInterface, e: any, next: any): AsyncG
     S.records.push({ v: 1, kind: 'provider-failure', at: tEnd, sessionId: S.sessionId, turnId: e.turnId, model, family: r.family, provider: S.provider, class: 'no-response', consecutive: b.failures, breaker: b.openUntil > tEnd ? 'open' : 'counting' })
     try { await reconcileErrors($, tEnd) } catch { /* a class that cannot be applied leaves the failure unclassified */ }
     const open = S.breakers[key]
-    if (open.openUntil > tEnd && !S.toldBreaker) { S.toldBreaker = true; $.ui.toast(`Pilot Mode: ${model} did not answer ${open.failures} request${open.failures === 1 ? '' : 's'} in a row (${open.class ?? 'unclassified'}). Routing without it for ${Math.round(((open.cooldownMs ?? BREAKER_COOLDOWN_MS)) / 60_000)} minutes.`) }
+    if (open.openUntil > tEnd && !S.toldBreaker) { S.toldBreaker = true; $.ui.toast(`${model} did not answer ${open.failures} request${open.failures === 1 ? '' : 's'} in a row (${open.class ?? 'unclassified'}). Routing without it for ${Math.round(((open.cooldownMs ?? BREAKER_COOLDOWN_MS)) / 60_000)} minutes.`) }
     const back = familyOf(e.model) ?? 'sonnet'
     S.pending = { ...routeFor(back === 'haiku' ? 'T0' : back === 'opus' ? 'T3' : 'T1'), model: e.model, owner: 'fallback', reason: `${r.family} did not answer`, floor: { tier: 'T0', because: [] }, overridden: [] }
     pushRequest(e, { model, effort: ef.sent }, r.owner, ef.applied, ef.why, res, tEnd, application)
@@ -2531,7 +2531,7 @@ async function startRescue($: EngineInterface, family: Family, because: string, 
   S.ladderNote = rescueNote({ family, mode, because, packet, passedChecks: passed.map(([c]) => c), failedApproaches, remainingUsd })
   S.rescueBrief = S.ladderNote
   S.records.push({ v: 1, kind: 'rescue', at, sessionId: S.sessionId, taskId: env.taskId, family, mode, episode, because, packetChars: packet.length, prefixTokens: cacheState().prefixTokens, failedApproaches: failedApproaches.length, ...(remainingUsd === null ? {} : { remainingUsd: round6(remainingUsd) }) })
-  $.ui.toast(`Pilot Mode: ${because}. pilot-mode:builder takes over on ${family} (${mode}); this session keeps its model.`)
+  $.ui.toast(`${sentence(because)}. pilot-mode:builder takes over on ${family} (${mode}); this session keeps its model.`)
 }
 
 // watchdog (recovery hold | rescue): an attempt that burns context without a pass gets its recovery early, long
@@ -2653,7 +2653,7 @@ async function runLadder($: EngineInterface, at: number) {
     S.envelope = { ...env, ladder: { ...spent, episodes: patchEpisode(episodes, episode, { forked: true }) }, escalations: env.escalations + 1 }
     S.records.push({ v: 1, kind: 'escalation', at, sessionId: S.sessionId, taskId: env.taskId, level: esc.level, floor: null, action: 'fork-diagnose', via: 'fork', because: esc.because, cache, episode, ...why })
     await flush($)
-    $.ui.toast(`Pilot Mode: ${esc.because}. A subagent of type fork diagnoses it before an Opus consult.`)
+    $.ui.toast(`${sentence(esc.because)}. A subagent of type fork diagnoses it before an Opus consult.`)
     S.ladderNote = `[Pilot Mode: ${esc.because}. Before changing more code, call the Agent tool with subagent_type "fork" and wait for it. Its job: find the root cause of this failure and return the cause, the fix plan and the files to change. It must not edit files. It shares this conversation and its warm cache, so it costs little. Apply its plan, then run the check again. If the failure comes back, an Opus consult follows.]`
     return
   }
@@ -2672,7 +2672,7 @@ async function runLadder($: EngineInterface, at: number) {
     S.envelope = rescueReview() ? requireReview(consultEnv, 'an Opus consult ran on a failure') : consultEnv
     S.records.push({ v: 1, kind: 'escalation', at, sessionId: S.sessionId, taskId: env.taskId, level: esc.level, floor: null, action: 'consult-opus', via: 'architect', because: esc.because, cache, episode, ...why, ...estimate })
     await flush($)
-    $.ui.toast(`Pilot Mode: ${esc.because}. Asking pilot-mode:architect (Opus) before moving the session.`)
+    $.ui.toast(`${sentence(esc.because)}. Asking pilot-mode:architect (Opus) before moving the session.`)
     const evidence = S.cfg.packet === 'basic' ? packet() : await consultPacket($, env, esc.because, ep.openedAt, episode, cache, price?.parts.advisor)
     const missing = S.cfg.packet === 'basic' ? '' : ' If its answer lists missing evidence, find it, give it to the same architect, and ask once more.'
     S.ladderNote = `[Pilot Mode: ${esc.because}. Before changing more code, call the Agent tool with subagent_type "pilot-mode:architect" (Opus, read-only) and wait for it, with this evidence:\n${evidence}\nAsk it for the cause and a fix plan. Apply its plan, then run the check again.${missing}]`
@@ -2695,12 +2695,12 @@ async function runLadder($: EngineInterface, at: number) {
   S.records.push({ v: 1, kind: 'escalation', at, sessionId: S.sessionId, taskId: env.taskId, level: esc.level, floor: tier, band: step.band, route: `${step.family}/${step.effort}`, applied: `${applied.family}/${applied.effort}`, action: moved ? (step.kind === 'model' ? 'switch' : 'raise') : 'held-by-pin', via: 'switch', because: esc.because, cache, episode, ...why, ...estimate })
   await flush($)
   if (!moved) {
-    $.ui.toast(`Pilot Mode: ${esc.because}. Your choice keeps ${applied.family} ${applied.effort}.`)
+    $.ui.toast(`${sentence(esc.because)}. Your choice keeps ${applied.family} ${applied.effort}.`)
     S.ladderNote = `[Pilot Mode: ${esc.because}. The person chose ${applied.family} ${applied.effort}, so the route stays. Say so if the task needs more.]`
     return
   }
   const moveTo = `${applied.tier} (${applied.family} ${applied.effort})`
-  $.ui.toast(`Pilot Mode: ${esc.because}. Moving to ${moveTo}.`)
+  $.ui.toast(`${sentence(esc.because)}. Moving to ${moveTo}.`)
   const priced = price ? ` A consult would not pay here: ${price.why}.` : ''
   const consulted = consultedBefore ? ' An Opus consult on this already ran; the session itself now moves to the stronger model.' : ''
   const effortNote = strongRaise ? ' Effort rises first on the same model, so its cache stays warm. If this failure comes back, an Opus consult and then the stronger model follow.' : ''
@@ -3044,7 +3044,7 @@ async function legacyEscalation($: EngineInterface, fp: string, at: number) {
       S.envelope = { ...env, escalations: env.escalations + 1 }
       S.records.push({ v: 1, kind: 'escalation', at, sessionId: S.sessionId, taskId: env.taskId, floor: null, action: 'consult-opus', via: 'architect', because: step.because, estimate: { consultUsd: round6(c.consultUsd), switchUsd: round6(c.switchUsd), basis: S.priors.basis } })
       await flush($)
-      $.ui.toast(`Pilot Mode: ${step.because}. Asking pilot-mode:architect (Opus) instead of moving the session.`)
+      $.ui.toast(`${sentence(step.because)}. Asking pilot-mode:architect (Opus) instead of moving the session.`)
       S.ladderNote = `[Pilot Mode: the same check failed twice after an edit. Before changing more code, call the Agent tool with subagent_type "pilot-mode:architect" (Opus, read-only) and wait for it, with this evidence:\n${packet}\nAsk it for the cause and a fix plan. Apply its plan, then run the check again.]`
       return
     }
@@ -3062,8 +3062,8 @@ async function legacyEscalation($: EngineInterface, fp: string, at: number) {
   const moved = applied.family !== S.current.family || applied.effort !== S.current.effort
   S.records.push({ v: 1, kind: 'escalation', at, sessionId: S.sessionId, taskId: env.taskId, floor: step.floor, action: moved ? step.action : 'held-by-pin', via: 'switch', because: step.because })
   await flush($)
-  if (!moved) { $.ui.toast(`Pilot Mode: ${step.because}. Your choice keeps ${applied.family} ${applied.effort}.`); return }
-  $.ui.toast(`Pilot Mode: ${step.because}. Moving to ${held ? `${applied.effort} effort` : step.floor}.`)
+  if (!moved) { $.ui.toast(`${sentence(step.because)}. Your choice keeps ${applied.family} ${applied.effort}.`); return }
+  $.ui.toast(`${sentence(step.because)}. Moving to ${held ? `${applied.effort} effort` : step.floor}.`)
   const packet = step.action === 'consult-opus' ? `\n\nEvidence for the next step:\n${evidencePacket(env.spec.text.slice(0, 1500), env.acceptance.map((a) => a.text), S.envelope.failures, env.editedPaths)}` : ''
   const consulted = !held && S.consulted.includes(fp) ? ' An Opus consult on this defect already ran; the session itself now moves to the stronger model.' : ''
   S.ladderNote = `[Pilot Mode: escalated to ${step.floor} after a repeated failing check.${consulted} When the check passes, the independent review (pilot-mode:reviewer) is required before you call it done.]${packet}`
@@ -3194,7 +3194,7 @@ async function syncSignals($: EngineInterface, late?: { turnId: string | undefin
       // The engine never called session.compact: the chat's own model wrote the summary. Say so once.
       if (!S.compactHookSeen && !S.toldUserTier && S.cfg.compactWith === 'haiku') {
         S.toldUserTier = true
-        $.ui.toast("Pilot Mode: this Mac runs Pilot Mode as a user plugin, so Claude's own model wrote the compaction summary. For Haiku summaries, ask IT to list it as an organization plugin (see the Pilot Mode README).")
+        $.ui.toast("This Mac runs Pilot Mode as a user plugin, so Claude's own model wrote the compaction summary. For Haiku summaries, ask IT to list it as an organization plugin (see the Pilot Mode README).")
       }
     }
     await persist($)
@@ -3434,7 +3434,7 @@ export async function modelCommand($: EngineInterface, word: string): Promise<st
     $.clock.after(0, () => { void keepModel($, id, before) })
   }
   await persist($)
-  return `Pilot Mode: this chat ${before === id ? 'stays' : 'moves to and stays'} on ${id} for the session. ${effort} A /model pick still lasts one task, then the chat returns here.`
+  return `This chat ${before === id ? 'stays' : 'moves to and stays'} on ${id} for the session. ${effort} A /model pick still lasts one task, then the chat returns here.`
 }
 
 async function keepModel($: EngineInterface, id: string, before: string) {
@@ -3447,7 +3447,7 @@ async function keepModel($: EngineInterface, id: string, before: string) {
   if (done) { dropPicks(); S.sessionModel = id; S.home = id; S.appModel = undefined; S.appEffort = undefined }
   else {
     S.restoring = null // a one-task pick still waiting keeps its return
-    $.ui.toast(`Pilot Mode: Claude Code did not switch to ${id}; the chat stays on ${before || 'its model'}. Type /pilot-mode off, then /model ${id}, then /pilot-mode on.`)
+    $.ui.toast(`Claude Code did not switch to ${id}; the chat stays on ${before || 'its model'}. Type /pilot-mode off, then /model ${id}, then /pilot-mode on.`)
   }
   await persist($)
   await publish($)

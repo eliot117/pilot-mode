@@ -196,6 +196,7 @@ One quiet line above the prompt, in your theme's colors. It reports what actuall
 | *a refactor across modules* | Why the route was chosen. |
 | **Auto** | Switches routing on or off for this session. |
 | **⚙** | Settings. |
+| **Hide** | Folds the display to one line with the model and effort. Click that line to show everything again. |
 
 **Helper lines.** When your chat starts a subagent or a nested session, each one gets a line under the name your chat gave it, word for word: the same text the app shows for that agent, such as `Review commits before push`. An agent started with no name shows its agent type. A divider follows, with this chat's own model and effort under it:
 
@@ -210,7 +211,7 @@ The model and effort are those of the helper's latest request. The tokens are it
   <img src="docs/readme/bar-helpers.png" alt="The bar in the Claude app: one helper line, pilot-mode:reviewer on Opus 5.5 at High effort with 288k tokens, above a divider. Under the divider are the chat's own model and effort rows, led by Sonnet 5.5 at High." width="100%">
 </p>
 
-`PILOT_MODE_UI=off` hides the bar. `/pilot-mode details` prints the same facts as text, and `/pilot-mode help` lists the commands.
+**Hide** lasts until you click the line or the mod reloads. Rows from other mods stay, and the line still says when the guardian pauses a turn or a model stops answering. `PILOT_MODE_UI=off` removes the bar completely. `/pilot-mode details` prints the same facts as text, and `/pilot-mode help` lists the commands.
 
 ## Where Pilot Mode runs
 

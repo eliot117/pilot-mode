@@ -38,10 +38,10 @@ export async function switchMod($: EngineInterface, args: string): Promise<strin
   __resetSwitches()
   if (!turnOn) {
     await setSessionMode($, null) // reloads the switch now, not at the next prompt
-    return 'Pilot Mode is off in every chat. Your model and effort run as set.'
+    return 'Off in every chat. Your model and effort run as set.'
   }
   await setSessionMode($, null)
   return v4Snapshot(null, 0).mode === 'off'
-    ? 'Pilot Mode is switched on, but the configuration or PILOT_MODE_ROUTER still keeps routing off.'
-    : 'Pilot Mode is on. A /model or /effort pick of yours then lasts for one task.'
+    ? 'Switched on, but the configuration or PILOT_MODE_ROUTER still keeps routing off.'
+    : 'On. A /model or /effort pick of yours then lasts for one task.'
 }

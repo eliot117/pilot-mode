@@ -186,7 +186,7 @@ describe('Guardian: lifecycle and handoff', () => {
     await h.start($); await h.submit($, 'fix the uploader retries')
     await finish($, h)
     expect(h.suggestions).toEqual([])
-    expect(h.toasts.some((t: string) => /Pilot Mode/.test(t))).toBe(false)
+    expect(h.toasts.some((t: string) => /A fresh session saves|Compacting saves|Compacted a/.test(t))).toBe(false)
   })
 
   test('an unfinished task (a failing check) is never offered /clear', async ($, on) => {

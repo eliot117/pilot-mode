@@ -220,7 +220,7 @@ describe('Inadequate routes keep their label and their review (reviewer findings
     const next = await h.submit($, 'continue')
     await h.step($, 'claude-sonnet-5-5', undefined, { turnId: 'g9' })
     expect(next.context.join('\n')).toContain('No available model meets this task')
-    expect(h.toasts.filter((t) => t.includes('no available model fully meets')).length).toBe(1)
+    expect(h.toasts.filter((t) => t.includes('No available model fully meets')).length).toBe(1)
   })
 })
 

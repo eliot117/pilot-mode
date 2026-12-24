@@ -3,6 +3,7 @@
 import type { View } from '../../types/index.d.ts'
 
 export type Facts = {
+  folded?: boolean // the bar's Hide button was pressed: only the model line shows
   version: string
   root: string
   home: string | null
@@ -55,7 +56,7 @@ function helpRows(): string[] {
 
 export function helpText(): string {
   return [
-    'Pilot Mode picks the effort for each prompt, and the models of its subagents. It changes your chat\'s model only when you ask: /pilot-mode opus.',
+    'Picks the effort for each prompt, and the models of its subagents. It changes your chat\'s model only when you ask: /pilot-mode opus.',
     '',
     'Commands:',
     ...helpRows(),
@@ -65,7 +66,7 @@ export function helpText(): string {
     '  Then the chat goes back to the model it had and Pilot Mode sets the effort again. /pilot-mode off makes picks stick.',
     'One prompt\'s effort: say "use max effort" or "effort: low".',
     'Shorter replies: /output-style pilot-mode:Concise. After /clear, a follow-up restores the task checkpoint.',
-    'Before a long break: /compact. Hide the bar: PILOT_MODE_UI=off.',
+    'Before a long break: /compact. Fold the bar to one line: its Hide button. No bar at all: PILOT_MODE_UI=off.',
   ].join('\n')
 }
 
@@ -80,7 +81,7 @@ const home = (s: string, h: string | null) => (h && s.startsWith(h) ? `~${s.slic
 export function setupText(v: View, f: Facts): string {
   const r = v.router
   const picker = String(f.config.pickerModel ?? 'claude-sonnet-5-5[1m]')
-  const lines = ['Pilot Mode setup', '', `✓ The mod is loaded (version ${f.version}).`]
+  const lines = ['Setup', '', `✓ The mod is loaded (version ${f.version}).`]
   if (!r.enabled) lines.push('✗ The router is off in config.json (router is not "v4"). Pilot Mode does not route.')
   else if (r.killed) lines.push('✗ PILOT_MODE_ROUTER=off is set. Unset it to route.')
   else lines.push('✓ The router is enabled.')
@@ -89,7 +90,7 @@ export function setupText(v: View, f: Facts): string {
     ? `✓ This session runs on the Pilot Mode model (${picker}).`
     : `✗ This session runs on ${r.sessionModel ?? 'an unknown model'}, so Pilot Mode is idle (activation: picker).`)
   lines.push(r.mode === 'off' ? '✗ Routing is off for this session. Run /pilot-mode on.' : `✓ Routing mode: ${r.mode}.`)
-  lines.push(f.env.PILOT_MODE_UI === 'off' ? '• The bar is hidden (PILOT_MODE_UI=off).' : '✓ The bar is shown above the prompt.')
+  lines.push(f.env.PILOT_MODE_UI === 'off' ? '• The bar is hidden (PILOT_MODE_UI=off).' : f.folded ? '• The bar is folded to one line. Click the line to show everything.' : '✓ The bar is shown above the prompt.')
   lines.push('')
   if (!r.active) {
     lines.push('Next step: set "activation": "always" in config.json so Pilot Mode starts with every session.',
@@ -109,7 +110,7 @@ export function settingsText(v: View, f: Facts): string {
   const row = (k: string, val: unknown, how: string) => `  ${k.padEnd(27)}${String(val).padEnd(24)}${how}`
   const modeHow = r.sessionMode ? '/pilot-mode on|off (this session)' : r.killed ? 'PILOT_MODE_ROUTER' : 'config.json or /plugin configure'
   return [
-    'Pilot Mode settings',
+    'Settings',
     '',
     row('routing mode', r.mode, modeHow),
     row('policy', r.policy, 'config.json: policy'),
@@ -123,7 +124,7 @@ export function settingsText(v: View, f: Facts): string {
     row('guardian', `${g.mode}${g.killed ? ' (killed by env)' : ''}`, 'config.json: guardian.mode, PILOT_MODE_GUARDIAN'),
     row('hard pause', yes(g.hardPause), 'config.json: guardian.hardPause'),
     row('auto compact', yes(g.autoCompact), 'config.json: guardian.autoCompact'),
-    row('bar', f.env.PILOT_MODE_UI === 'off' ? 'hidden' : 'shown', 'PILOT_MODE_UI=off hides it'),
+    row('bar', f.env.PILOT_MODE_UI === 'off' ? 'hidden' : f.folded ? 'folded to one line' : 'shown', 'PILOT_MODE_UI=off hides it'),
     '',
     'To override a default for good, put a config.json in the plugin data directory, or run /plugin configure pilot-mode@pilot-mode.',
   ].join('\n')
@@ -135,7 +136,7 @@ export function debugText(v: View, f: Facts, now: number): string {
   const r = v.router, g = v.guard
   const age = (t: number | null) => (t ? `${Math.max(0, Math.round((now - t) / 1000))}s ago` : 'never')
   return [
-    'Pilot Mode debug. Paste this in your issue. It holds no prompt text.',
+    'Debug report. Paste this in your issue. It holds no prompt text.',
     '',
     `version          ${f.version}`,
     `plugin root      ${home(f.root, f.home)}`,

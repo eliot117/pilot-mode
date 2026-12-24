@@ -39,7 +39,7 @@ describe('The app\'s own model and effort', () => {
     await h.step($, FABLE, undefined, { effort: 'low' })
     expect(h.steps[0]).toMatchObject({ model: FABLE, effort: 'low' })
     expect(pins(h.writes).at(-1)).toMatchObject({ action: 'unroutable', axis: 'model' })
-    expect(h.toasts.join(' ')).toContain('does not route')
+    expect(h.toasts.join(' ')).toContain('No routing for')
     await h.complete($, FABLE)
     const judged = h.judged.length
     await h.submit($, 'add a second flag')

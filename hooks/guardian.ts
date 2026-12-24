@@ -352,14 +352,14 @@ async function beforeAsk($: EngineInterface, e: any): Promise<string[]> {
       // The tree moved since the checkpoint: the handoff waits, the checkpoint stays pending, the person decides.
       consumed = false
       await record($, { event: 'handoff-held', from: G.handoff.sessionId, problems: check.problems })
-      if (notifying()) $.ui.toast(`Pilot Mode: the task checkpoint was not restored: ${check.problems.join('; ')}.`)
+      if (notifying()) $.ui.toast(`The task checkpoint was not restored: ${check.problems.join('; ')}.`)
     } else if (leans) {
       context.push(handoffText(G.handoff) + (check.ok ? '' : `\nWarning: ${check.problems.join('; ')}. Check the working tree before you continue.`))
       G.objective = G.handoff.objective
       G.restrictions = G.handoff.approvals.filter((a) => a.startsWith('restriction: ')).map((a) => a.slice(13))
       await record($, { event: 'handoff-restored', from: G.handoff.sessionId, status: G.handoff.status, verified: check.ok })
       G.view.restored = { from: G.handoff.sessionId, at: await now($) }
-      if (notifying()) $.ui.toast('Pilot Mode: restored the task checkpoint from the cleared session.')
+      if (notifying()) $.ui.toast('Restored the task checkpoint from the cleared session.')
     } else {
       // Only the session that followed the /clear may decline the handoff; another session leaves it for that one.
       consumed = G.handoffSuccessor
@@ -542,7 +542,7 @@ async function offer($: EngineInterface, action: 'compact' | 'clear', costs: { c
         await record($, { event: 'compacted', contextBefore: before, saves: save })
         G.taskStartTokens = 0; G.lastOffer = null; G.view.offer = null
         G.contextTokens = (await readUsage($)).tokens || G.contextTokens
-        if (notifying()) $.ui.toast(`Pilot Mode: compacted a ${Math.round(before / 1000)}k-token context after this turn (saves ${save}). Set guardian.autoCompact false to stop this.`)
+        if (notifying()) $.ui.toast(`Compacted a ${Math.round(before / 1000)}k-token context after this turn (saves ${save}). Set guardian.autoCompact false to stop this.`)
         return
       }
       await record($, { event: 'compact-vetoed', skip: r.skip })
@@ -557,8 +557,8 @@ async function offer($: EngineInterface, action: 'compact' | 'clear', costs: { c
     } catch (err) { await record($, { event: 'suggest-unavailable', action, error: String((err as Error)?.message ?? err).slice(0, 200) }) }
   }
   $.ui.toast(action === 'clear'
-    ? `Pilot Mode: this task looks done and the context is ${Math.round(G.contextTokens / 1000)}k tokens. A fresh session saves ${save}; the checkpoint is saved and restored if you continue the task. ${assisting() ? 'Tab, Enter to clear.' : 'Run /clear to start fresh.'}`
-    : `Pilot Mode: most of this ${Math.round(G.contextTokens / 1000)}k context is old. Compacting saves ${save}. ${assisting() ? 'Tab, Enter to compact.' : 'Run /compact to shrink it.'}`)
+    ? `This task looks done and the context is ${Math.round(G.contextTokens / 1000)}k tokens. A fresh session saves ${save}; the checkpoint is saved and restored if you continue the task. ${assisting() ? 'Tab, Enter to clear.' : 'Run /clear to start fresh.'}`
+    : `Most of this ${Math.round(G.contextTokens / 1000)}k context is old. Compacting saves ${save}. ${assisting() ? 'Tab, Enter to compact.' : 'Run /compact to shrink it.'}`)
 }
 
 async function git($: EngineInterface): Promise<{ branch: string | null; dirty: string[] }> {

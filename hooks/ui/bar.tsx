@@ -1,12 +1,13 @@
-// The status bar above the prompt: text in the person's theme. It reports and changes nothing, apart from two buttons: the
-// routing toggle (right) and the history arrow (left), which only opens or closes a panel of the last run's model usage.
+// The status bar above the prompt: text in the person's theme. It reports and changes nothing, apart from its buttons: the
+// routing toggle (right), the history arrow (left), which only opens or closes a panel of the last run's model usage, and
+// Hide (next to the arrow), which folds everything Pilot Mode draws into one line with the model. A press on that line unfolds it.
 // One row for the route (mode, effective model and effort, pending change, context, cache, cost, guardian, stage), and
 // above it one line when something needs attention (the guardian, a judge or model that stopped answering, a cold cache).
 // view.ts decides what is shown and fits it to the width; this file only draws it.
 import type { Alert, View } from '../../types/index.d.ts'
 import type { Tokens } from './tokens.ts'
 import type { EngineInterface } from 'claude-code'
-import { barSegments, helperLines, historyLines, type Metric, type Segment } from './view.ts'
+import { barSegments, barText, helperLines, historyLines, type Metric, type Segment } from './view.ts'
 import { toggleRouting } from './switch.ts'
 
 export interface Ctx { els: any; t: Tokens; now: number; surface: string; term: boolean; cols: number }
@@ -94,12 +95,43 @@ export function drawHelpers(c: Ctx, v: View) {
   )
 }
 
+// Hide folds all of Pilot Mode's rows into one line: the model and effort the bar names (the live route, or the last task's
+// main one). The whole line is a Button, and a press shows everything again. The state lives here, in the UI layer only, so
+// it lasts until the next reload. A paused turn, or a judge or model that stopped answering, keeps its title on the line,
+// because a stop must never look like a quiet bar.
+const HIDE = 'Hide'
+let barHidden = false
+export const isBarHidden = () => barHidden
+function setBarHidden($: EngineInterface, hidden: boolean) {
+  barHidden = hidden
+  try { $.ui.invalidate('ui.render') } catch {}
+}
+export function drawHide($: EngineInterface, c: Ctx) {
+  const { Button } = c.els
+  return <Button key="hm-hide" plain dimColor label={HIDE} onPress={() => setBarHidden($, true)} />
+}
+export function drawHiddenLine($: EngineInterface, c: Ctx, v: View, working = true) {
+  const { Box, Button } = c.els
+  const alert = v.alert && (v.alert.kind === 'paused' || v.alert.tone === 'error') ? ` · ${GLYPH[v.alert.kind]} ${v.alert.title}` : ''
+  return (
+    <Box key="hm-hidden" flexDirection="row">
+      <Button key="hm-show" plain label={`${barText(barSegments(v, 999, c.now, [], working))}${alert}`} onPress={() => setBarHidden($, false)} />
+    </Box>
+  )
+}
+
+// The cells of a terminal row that the segments cannot use: the frame and its padding (4), the arrow (5), a space, Hide, a
+// space, and the routing toggle with the space before it when it is drawn (6 for `○ off`).
+const FIXED = 4 + 5 + 1 + HIDE.length + 1
+const SWITCH = 6
+
 export function drawBar($: EngineInterface, c: Ctx, v: View, metrics: Metric[], minimal: boolean, working = true) {
   const { Box, Text } = c.els
   const t = c.t
   // The terminal reports its real width; VS Code reports a fixed 50 columns at any width, so there every item is offered and
   // the one-row wrap below drops whole items from the end when the window is narrow.
-  const segs = barSegments(v, c.term ? Math.max(24, c.cols - 4) : 999, c.now, minimal ? ['context', 'guardian'] : metrics, working)
+  const toggle = drawSwitch($, c, v)
+  const segs = barSegments(v, c.term ? Math.max(0, c.cols - FIXED - (toggle ? SWITCH : 0)) : 999, c.now, minimal ? ['context', 'guardian'] : metrics, working)
   const tone = (s: Segment) => (s.key === 'model' ? (s.tone === 'dim' ? t.dim : t.text) : s.key === 'effort' ? (s.tone === 'dim' ? t.dim : t.text) : t[s.tone])
   const item = (s: Segment, i: number) => (
     <Box key={`item-${s.key}`} flexShrink={0} flexDirection="row">
@@ -112,9 +144,13 @@ export function drawBar($: EngineInterface, c: Ctx, v: View, metrics: Metric[], 
     // which draws no frame of its own, gets one.
     <Box key="hm-bar" flexDirection="row" overflow="hidden" {...(c.term ? { paddingX: 1, borderStyle: 'round', borderColor: t.edge } : { flexWrap: 'wrap', height: 1 })}>
       {drawHistoryToggle($, c)}
+      <Text> </Text>
+      {drawHide($, c)}
+      <Text> </Text>
       {segs.map(item)}
       <Box flexGrow={1} />
-      {drawSwitch($, c, v)}
+      {toggle ? <Text> </Text> : null}
+      {toggle}
     </Box>
   )
 }

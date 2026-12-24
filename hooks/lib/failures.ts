@@ -370,3 +370,7 @@ export function checkPassed(cmd: string, exitCode: number, isError: boolean, tex
   if (isError || exitCode !== 0 || notRun(text)) return false
   return exitReliable(cmd) ? true : !FAILURE_MARKERS.test(text)
 }
+
+// sentence: a cause as the start of a notice. The app puts the mod's name in front of every notice, so the text opens the
+// sentence itself.
+export const sentence = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1)

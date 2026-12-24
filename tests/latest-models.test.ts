@@ -11,6 +11,7 @@ describe('the newest model of each family', () => {
     const said: any = await h.command($, 'pilot-mode', 'opus')
     await h.clock.advance(1)
     expect(said.text).toContain('claude-opus-5-6')
+    expect(said.text).toMatch(/^This chat (stays|moves to and stays) on /) // the app puts `pilot-mode: ` in front
     for (const turnId of ['t1', 't2']) {
       await h.submit($, 'tidy the importer notes')
       await h.step($, h.sessionNow(), undefined, { turnId })
