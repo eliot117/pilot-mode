@@ -1,0 +1,3 @@
+interface:
+  display_name: "Pilot Mode"
+  short_description: "Pick the model and effort for a task, then plan, build, check and review"

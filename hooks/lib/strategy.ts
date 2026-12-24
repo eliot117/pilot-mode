@@ -2,6 +2,7 @@
 // the engineering workflow. Forks were dropped: a mod cannot spawn one (spike S2), and S6 never ran. Every estimate lists its parts and the
 // assumptions behind them, and carries its basis: until calibrated, a parameter is an estimate.
 import type { Basis, CacheState, Complexity, Family, Risk, Strategy } from './types.ts'
+import { slashes } from './paths.ts'
 import { tokEq } from './prices.ts'
 import type { PriceRow } from './prices.ts'
 import { cacheWriteX, rateAt } from './prices.ts'
@@ -119,8 +120,8 @@ export const WORKFLOW_MIN_MODULES = 3
 // editedModules counts the folders a task edited, by their first two levels under the root. A file at
 // the root belongs to no module.
 export function editedModules(paths: string[], root = ''): number {
-  const base = root.replace(/\/+$/, '')
-  const dirs = paths.map((p) => (base && p.startsWith(`${base}/`) ? p.slice(base.length + 1) : p).split('/').filter(Boolean).slice(0, -1).slice(0, 2).join('/'))
+  const base = slashes(root).replace(/\/+$/, '')
+  const dirs = paths.map(slashes).map((p) => (base && p.startsWith(`${base}/`) ? p.slice(base.length + 1) : p).split('/').filter(Boolean).slice(0, -1).slice(0, 2).join('/'))
   return new Set(dirs.filter(Boolean)).size
 }
 

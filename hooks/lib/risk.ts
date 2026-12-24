@@ -5,6 +5,7 @@
 import type { Risk, RiskAssessment } from './types.ts'
 import { maxRisk } from './types.ts'
 import { assess, textConsequence } from './consequence.ts'
+import { slashes, slashesInText } from './paths.ts'
 
 // Consequential surfaces, matched against file paths (named in the task or edited).
 export const RISK_PATHS: { reason: string; level: Risk; path: RegExp }[] = [
@@ -20,6 +21,7 @@ export const RISK_PATHS: { reason: string; level: Risk; path: RegExp }[] = [
 // pathsIn extracts file-like paths from text: tokens with a slash or a file extension.
 export function pathsIn(text: string): string[] {
   const out = new Set<string>()
+  text = slashesInText(text)
   for (const m of text.matchAll(/[\w./-]*[\w-]+\.(go|ts|tsx|js|mjs|py|rb|java|kt|rs|sql|proto|ya?ml|json|tf|sh)\b|(?:[\w-]+\/)+[\w.-]+/g)) {
     // `scope.expression.sql` or `node.sql()` is a method, not a file. Only `.sql` gets this: `auth.middleware.ts` is a file.
     const after = text[(m.index ?? 0) + m[0].length]
@@ -32,7 +34,7 @@ export function pathsIn(text: string): string[] {
 export function pathRisk(paths: string[]): { level: Risk; reasons: string[] } {
   let level: Risk = 'none'
   const reasons = new Set<string>()
-  for (const p of paths) for (const r of RISK_PATHS) if (r.path.test(p)) { level = maxRisk(level, r.level); reasons.add(`${r.reason}: ${p}`) }
+  for (const p of paths.map(slashes)) for (const r of RISK_PATHS) if (r.path.test(p)) { level = maxRisk(level, r.level); reasons.add(`${r.reason}: ${p}`) }
   return { level, reasons: [...reasons].slice(0, 6) }
 }
 
