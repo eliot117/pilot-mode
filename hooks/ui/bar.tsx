@@ -1,6 +1,6 @@
 // The status bar above the prompt: text in the person's theme. It reports and changes nothing, apart from its buttons: the
 // routing toggle (right), the history arrow (left), which only opens or closes a panel of the last run's model usage, and
-// Hide (next to the arrow), which folds everything Pilot Mode draws into one line with the model. A press on that line unfolds it.
+// Hide (just left of the toggle), which folds everything Pilot Mode draws into one line with the model. A press on that line unfolds it.
 // One row for the route (mode, effective model and effort, pending change, context, cache, cost, guardian, stage), and
 // above it one line when something needs attention (the guardian, a judge or model that stopped answering, a cold cache).
 // view.ts decides what is shown and fits it to the width; this file only draws it.
@@ -50,7 +50,9 @@ export function drawUsageBar(c: Ctx, v: View) {
   )
 }
 
-// The on/off toggle for routing in this session: one Button, `● on` / `○ off`, at the right end of the bar. It is a Button
+// The on/off toggle for routing in this session: one Button, `• ON` / `◦ OFF`, at the right end of the bar.
+// The host centres a label by its line box, so only the characters decide how centred it looks. Capitals and these two dots
+// share one middle; lowercase letters and the larger `●` sit lower. It is a Button
 // because nothing else takes a press (an Svg cannot, and a hidden Button laid over a drawing is not laid over it in VS
 // Code), so the host draws it in its own button style. Shown only where it can mean something: the session is on the
 // Pilot Mode row and the router is not killed. Elsewhere there is no toggle, because a mod cannot change the model.
@@ -60,7 +62,7 @@ export function drawSwitch($: EngineInterface, c: Ctx, v: View) {
   if (!r.enabled || r.killed || !r.active) return null
   const routing = r.mode !== 'off'
   // On is the host's filled button, off its outlined ghost (dimColor): the usual active and idle look, in the person's theme.
-  return <Button key="hm-switch" plain dimColor={!routing} hotkey={c.term ? 'm' : undefined} label={routing ? '● on' : '○ off'} onPress={() => toggleRouting($)} />
+  return <Button key="hm-switch" plain dimColor={!routing} hotkey={c.term ? 'm' : undefined} label={routing ? '• ON' : '◦ OFF'} onPress={() => toggleRouting($)} />
 }
 
 // The history dropdown. Closed until the arrow on the left of the bar is pressed; open, it prints the last run's model usage
@@ -120,8 +122,8 @@ export function drawHiddenLine($: EngineInterface, c: Ctx, v: View, working = tr
   )
 }
 
-// The cells of a terminal row that the segments cannot use: the frame and its padding (4), the arrow (5), a space, Hide, a
-// space, and the routing toggle with the space before it when it is drawn (6 for `○ off`).
+// The cells of a terminal row that the segments cannot use: the frame and its padding (4), the arrow (5), a space, a space,
+// Hide, and the routing toggle with the space before it when it is drawn (6 for `◦ OFF`).
 const FIXED = 4 + 5 + 1 + HIDE.length + 1
 const SWITCH = 6
 
@@ -129,7 +131,7 @@ export function drawBar($: EngineInterface, c: Ctx, v: View, metrics: Metric[], 
   const { Box, Text } = c.els
   const t = c.t
   // The terminal reports its real width; VS Code reports a fixed 50 columns at any width, so there every item is offered and
-  // the one-row wrap below drops whole items from the end when the window is narrow.
+  // the one-row wrap below drops whole items from the end when the window is narrow. Only the items wrap: the buttons stay.
   const toggle = drawSwitch($, c, v)
   const segs = barSegments(v, c.term ? Math.max(0, c.cols - FIXED - (toggle ? SWITCH : 0)) : 999, c.now, minimal ? ['context', 'guardian'] : metrics, working)
   const tone = (s: Segment) => (s.key === 'model' ? (s.tone === 'dim' ? t.dim : t.text) : s.key === 'effort' ? (s.tone === 'dim' ? t.dim : t.text) : t[s.tone])
@@ -142,13 +144,14 @@ export function drawBar($: EngineInterface, c: Ctx, v: View, metrics: Metric[], 
   return (
     // VS Code and desktop already frame the band; a second border inside it would double the line. Only the terminal,
     // which draws no frame of its own, gets one.
-    <Box key="hm-bar" flexDirection="row" overflow="hidden" {...(c.term ? { paddingX: 1, borderStyle: 'round', borderColor: t.edge } : { flexWrap: 'wrap', height: 1 })}>
+    <Box key="hm-bar" flexDirection="row" overflow="hidden" {...(c.term ? { paddingX: 1, borderStyle: 'round', borderColor: t.edge } : { height: 1 })}>
       {drawHistoryToggle($, c)}
       <Text> </Text>
-      {drawHide($, c)}
+      <Box key="hm-items" flexDirection="row" flexGrow={1} flexShrink={1} overflow="hidden" {...(c.term ? {} : { flexWrap: 'wrap', height: 1 })}>
+        {segs.map(item)}
+      </Box>
       <Text> </Text>
-      {segs.map(item)}
-      <Box flexGrow={1} />
+      {drawHide($, c)}
       {toggle ? <Text> </Text> : null}
       {toggle}
     </Box>

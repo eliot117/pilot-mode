@@ -69,10 +69,11 @@ describe('what the bar says', () => {
     expect(t).toContain('Opus 5.5')
     await ui.unmount()
   })
-  test('the toggle reads on or off and a press leaves the bar drawing', async ($, on) => {
+  test('the toggle reads ON or OFF, with Hide just left of it, and a press leaves the bar drawing', async ($, on) => {
     seed(on, 'auto-normal')
     const ui = await $.ui.mount(BAND('vscode', 100))
-    expect((await ui.find({ key: 'hm-switch' }))?.text).toContain('on')
+    expect((await ui.find({ key: 'hm-switch' }))?.text).toBe('• ON')
+    expect(String(((await ui.find({ key: 'hm-bar' })) as any).text)).toMatch(/Hide • ON$/)
     await ui.press({ key: 'hm-switch' })
     await ui.redraw()
     expect(await text(ui)).toContain('hm-bar')
@@ -265,7 +266,7 @@ describe('Hide folds the display to the model line', () => {
       const bar: any = await ui.find({ key: 'hm-bar' })
       // The frame and its padding take 4 cells; the rest is every text and button label in the row.
       expect([...String(bar.text)].length + 4).toBeLessThanOrEqual(cols)
-      expect(String(bar.text)).toMatch(/Hide.*Sonnet 5\.5.*High.*on$/)
+      expect(String(bar.text)).toMatch(/Sonnet 5\.5.*High.*Hide • ON$/)
       await ui.unmount()
     }
   })

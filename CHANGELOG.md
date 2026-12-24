@@ -11,6 +11,10 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 - Pilot Mode uses the newest version of each family. It checks about once a day whether a newer version answers on your account, and goes back when a version stops answering. `latestModels` in `config.json` holds a family on one version.
 - A **Hide** button on the bar folds the display above the prompt to one line: the model and effort in use, or last used. Click the line to show everything again.
 
+### Changed
+
+- The routing button on the bar reads **ON** or **OFF** in capitals, centred in the button, and **Hide** sits just left of it. In a narrow window, both buttons stay and the status text shortens instead.
+
 ### Fixed
 
 - Windows: the risk rules read paths with backslashes. An edit to `src\auth\login.ts` or `.github\workflows\ci.yml` did not count as risky work there.

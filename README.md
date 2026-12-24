@@ -192,7 +192,7 @@ One quiet line above the prompt, in your theme's colors. It reports what actuall
 | **cache 58:12** | Time until the prompt cache goes cold. After that, the next message pays full price to re-read the chat. |
 | **saved ~$0.38** | The estimated saving against the model the session started on. Right after a switch it reads **↺ $0.07 to pay back**, until cheaper requests pay off the new model's cache rewrite. |
 | *a refactor across modules* | Why the route was chosen. |
-| **Auto** | Switches routing on or off for this session. |
+| **• ON** / **◦ OFF** | Switches routing on or off for this session. **Hide** sits just left of it. |
 | **⚙** | Settings. |
 | **Hide** | Folds the display to one line with the model and effort. Click that line to show everything again. |
 
