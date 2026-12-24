@@ -31,12 +31,8 @@ Install it and it starts. You choose your chat's model once, and you never touch
 ```
 
 <p align="center">
-  <img src="docs/readme/terminal-low.png" alt="A quick question in Claude Code: Sonnet 5.5 at Low effort" width="100%">
-  <br><sub>1. A quick question: <b>Low</b> effort.</sub>
-</p>
-<p align="center">
-  <img src="docs/readme/terminal-high.png" alt="The next prompt, a security question, in the same session: still Sonnet 5.5, now at High effort" width="100%">
-  <br><sub>2. A security question in the same session: effort goes up to <b>High</b>. The model stays Sonnet 5.5.</sub>
+  <img src="docs/readme/bar-split.png" alt="The Pilot Mode bar during one long task. Six review helpers run on Opus 5.6, four at High effort and two at Medium. Under them, the task's tokens by model and effort: Sonnet 5.6 at Medium 63%, Sonnet 5.6 at High 36%, Opus 5.6 at High 1% and Opus 5.6 at Medium under 1%." width="100%">
+  <br><sub>One real task. About 99% of its tokens went to <b>Sonnet 5.6</b>, split between <b>Medium</b> and <b>High</b> effort. The other 1% paid for six reviews on <b>Opus 5.6</b>, each at its own effort.</sub>
 </p>
 
 <table>
