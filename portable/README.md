@@ -1,16 +1,25 @@
 # Pilot Mode for ChatGPT and Codex
 
-This folder holds Pilot Mode's working rules as plain text: size the task, plan, build, check, review and report.
+> **Pilot Mode was designed and programmed for Claude Code.** Its core job is choosing models and effort levels. The mod does that by itself, and only in Claude Code. This folder is a set of written rules for ChatGPT and Codex, with OpenAI's models and effort names in place of Claude's.
 
-**This is not the mod.** The mod runs only in Claude Code. These rules cannot switch a model, set a thinking level, block a command or draw a bar. The model reads them and can fail to follow them. No benchmark covers them, so this page claims no saving.
+| | The mod in Claude Code | These rules in ChatGPT | These rules in Codex |
+|---|---|---|---|
+| Effort for each prompt | Sets it | Tells you what to pick | Tells you what to pick |
+| Model and effort of subagents | Sets them | No | Asks Codex for them by name |
+| Plan, build, check, review | In separate agents | In one chat, with a self-review | In one chat, with a self-review |
+| Guardian, tool guards, bar, cost report | Yes | No | No |
 
-| | The mod in Claude Code | These rules in ChatGPT or Codex |
-|---|---|---|
-| Sets the effort for each prompt | Yes | No. The model can suggest a level, and you set it. |
-| Picks subagent models | Yes | No |
-| Plan, build, check, review | Yes, in separate agents | Yes, in one chat. The review is a self-review. |
-| Guardian and tool guards | Yes | No |
-| Cost report and bar | Yes | No |
+The model reads these rules and can fail to follow them. No benchmark covers them, so this page claims no saving.
+
+## Which model and effort
+
+| Pilot Mode's tier | Claude Code | ChatGPT | Codex |
+|---|---|---|---|
+| Quick, low cost | Haiku | GPT-6 Luna, or GPT-6.2 Sol on **Instant** | `gpt-6-luna` |
+| Everyday work | Sonnet | GPT-6.2 Sol | `gpt-6.2-sol` |
+| Strongest | Opus | GPT-6.3 Astra | `gpt-6.3-astra` |
+
+Checked against OpenAI's pages on December 24, 2026. The match to the tiers is ours. [All models, effort names and plan limits](pilot-mode-plan-build-review/references/models.md).
 
 ## Pick one
 

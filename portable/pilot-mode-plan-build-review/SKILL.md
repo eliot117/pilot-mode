@@ -1,9 +1,11 @@
 ---
 name: pilot-mode-plan-build-review
-description: Plan, build, check and review a change with effort that fits its risk. Use for coding work, and for any task whose mistakes are costly to undo. Skip it for quick questions, small talk and one-line edits.
+description: Choose the model and effort level that fit a task, then plan, build, check and review it. Use for coding work, and for any task whose mistakes are costly to undo. Skip it for quick questions, small talk and one-line edits.
 ---
 
 # Pilot Mode: plan, build, check, review
+
+> Pilot Mode was designed and programmed for Claude Code. Its core job is choosing models and effort levels. This skill is a version for ChatGPT and Codex, with OpenAI's models and effort names.
 
 Spend effort where a mistake costs the most. Keep small work fast.
 
@@ -29,16 +31,24 @@ A task is S3 when the change touches one of these:
 Judge what the change does, not the words in the request. A question about a payment page is not a payment change.
 Raise the band when the work turns out larger or riskier than it looked. Do not lower it to finish sooner.
 
-For S2 and S3, state the band and the reason in one line.
+## 2. Choose the model and the effort level
 
-## 2. Match the thinking level
+This is the core of Pilot Mode. The names below are OpenAI's, checked on December 24, 2026.
 
-You cannot change the model or the thinking level. The person can. Say so only when it matters, in one line, once per task:
+| Band | In ChatGPT | In Codex |
+|---|---|---|
+| S0 | GPT-6.2 Sol, Instant | `gpt-6-luna`, `high` |
+| S1 | GPT-6.2 Sol, Medium | `gpt-6.2-sol`, `medium` |
+| S2 | GPT-6.2 Sol, High | `gpt-6.2-sol`, `high` |
+| S3 | GPT-6.3 Astra, High | `gpt-6.3-astra`, `high` |
 
-- For S3 work, or after two failed attempts, suggest a higher thinking level if the person may be on a low one.
-- For a long run of S0 work, suggest a lower level.
+- **The chat:** you cannot change its model or level. The person can. For S2 and S3, open with one line, once per task: the band, the reason, and the model and level to pick. Then continue. Do not wait for an answer.
+- **No Astra in the picker:** in ChatGPT's separate Chat tab, Plus has no GPT-6.3 Astra. Say "High, or Astra in Work or Codex". On Free and Go, say "Think" or "Think harder".
+- **Subagents in Codex:** when you start a subagent, name its model and reasoning effort. Size its own task with the same table.
+- **After two failed fixes:** suggest one level up. In order: Light, Medium, High, Extra High, Max.
+- **Other names:** if the person's picker shows other models, use their everyday model for S1 and S2, and their strongest for S3. Never invent a model or a level.
 
-Then continue with the task. Do not wait for an answer.
+Read [references/models.md](references/models.md) when the person asks about a plan, a missing level or another platform.
 
 ## 3. Plan (S2 and S3)
 
