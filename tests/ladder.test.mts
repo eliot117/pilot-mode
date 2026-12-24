@@ -168,9 +168,9 @@ test('checkKey: the check commands alone, so edits and wrappers beside them do n
 })
 
 test('writesFiles: edits through Bash count, reads and scratch writes do not', () => {
-  for (const c of ["sed -i '' 's/a/b/' x.py", "python3 - <<'EOF'\nopen('a.py', 'w').write(s)\nEOF", "cat >> tests/t.py <<'E'\nx\nE", 'git apply fix.diff', 'echo x > src/a.ts'])
+  for (const c of ["sed -i '' 's/a/b/' x.py", "python3 - <<'EOF'\nopen('a.py', 'w').write(s)\nEOF", "cat >> tests/t.py <<'E'\nx\nE", 'git apply fix.diff', 'echo x > src/a.ts', 'echo x > "my docs/a.md"'])
     assert.equal(writesFiles(c), true, c)
-  for (const c of ['git diff > /tmp/x.diff', 'python3 -m unittest 2>&1 | tail -3', 'grep -n foo a.py', 'echo hi > /dev/null', "python3 - <<'EOF'\nprint(1)\nEOF"])
+  for (const c of ['git diff > /tmp/x.diff', 'python3 -m unittest 2>&1 | tail -3', 'grep -n foo a.py', 'echo hi > /dev/null', 'git diff > "$TEMP/x.diff"', 'git diff > C:/Users/u/AppData/Local/Temp/x.diff', 'git diff > "C:/Users/Al Bo/AppData/Local/Temp/x.diff"', 'echo hi > nul', "python3 - <<'EOF'\nprint(1)\nEOF"])
     assert.equal(writesFiles(c), false, c)
 })
 
@@ -266,4 +266,10 @@ test('the task\'s own tests are never the baseline, and a run in a /tmp copy is 
   assert.equal(isScratchRun('rm -rf /tmp/o && cp -R tests /tmp/o/ && cd /tmp/o && python3 -m pytest -q'), true)
   assert.equal(isScratchRun('cd "$TMPDIR/x" && pytest'), true)
   assert.equal(isScratchRun('pytest -q > /tmp/log.txt'), false)
+  // The same on Windows, from Git Bash, cmd and PowerShell.
+  for (const c of ['cd "C:\\Users\\Al Bo\\AppData\\Local\\Temp\\o" && pytest', 'cd /c/Users/u/AppData/Local/Temp/o && pytest', 'cd "$TEMP/o" && pytest', 'cd /d %TEMP%\\o && pytest', 'cd $env:TEMP\\o; pytest', 'cd C:/Users/u/AppData/Local/Temp && pytest'])
+    assert.equal(isScratchRun(c), true, c)
+  for (const c of ['cd src && pytest', 'cd templates && pytest', 'cd C:/work/Temp/app && pytest', 'pytest'])
+    assert.equal(isScratchRun(c), false, c)
+  assert.equal(ownTest('tests/test_toml_document.py::test_replace', ['C:\\w\\tests\\test_toml_document.py']), true)
 })

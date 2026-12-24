@@ -15,6 +15,7 @@ import type { PriceRow } from './prices.ts'
 import { cacheWriteX, rateAt } from './prices.ts'
 import { DEFAULT_STRATEGY } from './strategy.ts'
 import type { CacheState, Episode, Family, LadderState } from './types.ts'
+import { slashes, slashesInText } from './paths.ts'
 
 const M = 1e6
 
@@ -186,7 +187,7 @@ const PATH = /(?:^|[\s`'"(\[])((?:[\w.-]+\/)*[\w.-]+\.[a-z][a-z0-9]{0,5})(?=$|[\
 // planFiles: the file paths an architect's answer names.
 export function planFiles(answer: string): string[] {
   const out = new Set<string>()
-  for (const m of answer.matchAll(PATH)) if (!/^\d+(\.\d+)+$/.test(m[1]) && !/^https?:/.test(m[1])) out.add(m[1].replace(/^\.\//, ''))
+  for (const m of slashesInText(answer).matchAll(PATH)) if (!/^\d+(\.\d+)+$/.test(m[1]) && !/^https?:/.test(m[1])) out.add(m[1].replace(/^\.\//, ''))
   return [...out].slice(0, 40)
 }
 
@@ -195,7 +196,8 @@ export function planFiles(answer: string): string[] {
 export function influence(plan: string[], editsAfter: string[]): Influence {
   if (!plan.length) return 'unknown'
   if (!editsAfter.length) return 'ignored'
-  const hit = (p: string) => editsAfter.some((e) => e === p || e.endsWith(`/${p}`) || p.endsWith(`/${e}`))
+  const edits = editsAfter.map(slashes)
+  const hit = (p: string) => edits.some((e) => e === p || e.endsWith(`/${p}`) || p.endsWith(`/${e}`))
   const share = plan.filter(hit).length / plan.length
   return share >= 0.5 ? 'followed' : share > 0 ? 'partial' : 'ignored'
 }

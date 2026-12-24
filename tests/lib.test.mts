@@ -11,6 +11,7 @@ import { parseOverride, parseJudge, FOLLOW_UP, isTask, namedEffort, typedText, j
 import { transitionOf } from '../hooks/lib/transition.ts'
 import { classifyError, sanitizeDetail, UNCLASSIFIED } from '../hooks/lib/errors.ts'
 import { prospectiveRisk, observedRisk, reviewNeeded, pathsIn, pathRisk } from '../hooks/lib/risk.ts'
+import { slashesInText } from '../hooks/lib/paths.ts'
 import { boundaryOf, lowPenaltyPoint, lowPointUsd, returnCostUsd, switchCheck, switchCostUsd, transitionUsd, DEFAULT_PARAMS } from '../hooks/lib/policy.ts'
 import { addedSince, continuity, noteDrop, observedDrop } from '../hooks/lib/continuity.ts'
 import { accrueRent, rentShare } from '../hooks/lib/rent.ts'
@@ -289,6 +290,8 @@ test('failures: classes on captured outputs', () => {
     assert.equal(classify(normalize(fs.readFileSync(path.join(dir, f), 'utf8'))), want, f)
   }
   assert.equal(normalize('ok (0.31s) at /private/var/folders/x/y:12:3'), 'ok (<t>) at <tmp>:<n>')
+  assert.equal(normalize('ok (0.31s) at C:\\Users\\u\\AppData\\Local\\Temp\\x\\y.ts:12:3'), 'ok (<t>) at <tmp>:<n>')
+  assert.equal(normalize(String.raw`at C:\\Users\\u\\AppData\\Local\\Temp\\x\\y.ts`), 'at <tmp>', 'escaped output doubles the separators')
   assert.ok(isCheck('go test ./...') && isCheck('npm run lint') && !isCheck('ls -la'))
 })
 
@@ -1072,6 +1075,7 @@ test('workflowValue: real edits across three modules count, and the root does no
   const paths = ['/repo/src/a/x.ts', '/repo/src/b/y.ts', '/repo/lib/c/z.ts']
   assert.equal(editedModules(paths, '/repo'), WORKFLOW_MIN_MODULES)
   assert.equal(editedModules(['/repo/src/a/x.ts', '/repo/src/a/y.ts', '/repo/src/a/z.ts'], '/repo'), 1)
+  assert.equal(editedModules(['C:\\repo\\src\\a\\x.ts', 'C:\\repo\\src\\b\\y.ts'], 'C:\\repo'), 2, 'Windows paths')
   assert.equal(editedModules(['/repo/a.ts', '/repo/b.ts', '/repo/src/a/x.ts', '/repo/src/b/y.ts'], '/repo'), 2, 'root files are no module')
   assert.deepEqual(workflowValue(entry({ editedPaths: paths, root: '/repo' })).reasons, ['edits across 3 modules'])
 })
@@ -1122,4 +1126,23 @@ test('the haikuFirst setting reaches the router only when chosen', async () => {
   const { routerOverrides } = await import('../hooks/lib/settings.ts')
   assert.equal(routerOverrides({ haikuFirst: 't3' } as never).haikuFirst, 't3')
   assert.equal('haikuFirst' in routerOverrides({ haikuFirst: 'default' } as never), false)
+})
+
+test('Windows paths meet the same risk rules as forward-slash paths', () => {
+  for (const [win, unix] of [['src\\auth\\login.ts', 'src/auth/login.ts'], ['C:\\w\\db\\migrate\\001.rb', 'C:/w/db/migrate/001.rb'], ['.github\\workflows\\ci.yml', '.github/workflows/ci.yml'], ['src\\list.ts', 'src/list.ts']])
+    assert.deepEqual(pathRisk([win]), pathRisk([unix]), win)
+  assert.equal(pathRisk(['src\\auth\\login.ts']).level, 'critical')
+  assert.deepEqual(pathsIn('fix src\\auth\\login.ts now'), ['src/auth/login.ts'])
+  assert.deepEqual(pathsIn('fix src\\auth\\session, then C:\\w\\db.'), ['src/auth/session', 'w/db.'])
+  assert.deepEqual(pathsIn('see auth\\token.ts.'), ['auth/token.ts'], 'an extension settles an ambiguous separator')
+  for (const p of ['~\\app\\src\\auth\\index.ts', '%USERPROFILE%\\app\\src\\auth\\index.ts', '\\app\\src\\auth\\index.ts'])
+    assert.equal(pathRisk(pathsIn(`fix ${p}`)).level, 'critical', p)
+  // Twice the longest prompt anyone pastes, with no space in it: the scan stays linear.
+  const started = performance.now()
+  for (const s of ['a', 'a.', 'a\\', '\\n']) slashesInText(s.repeat(100_000))
+  assert.ok(performance.now() - started < 1000, 'no backtracking')
+  // An escape or a regex in the text is not a path.
+  assert.deepEqual(pathsIn('match auth\\.service\\.ts'), pathsIn('match auth .service .ts'))
+  assert.deepEqual(pathsIn('print auth\\nlogin\\ntoken'), [])
+  assert.deepEqual(pathsIn('split on \\n and match \\d+\\w'), [])
 })

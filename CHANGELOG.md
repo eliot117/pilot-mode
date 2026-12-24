@@ -6,11 +6,14 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ### Added
 
+- `portable/` holds the plan, build, check and review rules for ChatGPT and Codex: a skill, and a short text for ChatGPT's custom instructions. The mod itself still runs only in Claude Code.
 - `/pilot-mode <model>` keeps the chat on a model for the whole session, with routing on: `sonnet`, `opus`, `haiku` (the newest of the family) or a full id of one. Fable is not covered.
 - Pilot Mode uses the newest version of each family. It checks about once a day whether a newer version answers on your account, and goes back when a version stops answering. `latestModels` in `config.json` holds a family on one version.
 
 ### Fixed
 
+- Windows: the risk rules read paths with backslashes. An edit to `src\auth\login.ts` or `.github\workflows\ci.yml` did not count as risky work there.
+- Windows: a test run or a file write in the temp folder, through the Bash tool, no longer counts as work on the project.
 - Effort routing works on Opus 5.6, Sonnet 5.6 and later. The effort and cache rules matched 5.5 only.
 - A subagent started with no type is listed as `general-purpose`, and toasts name the exact agent type.
 - The helper rows show each agent's name exactly as the chat gave it (the Agent call's description, as in the app's own agent card), not its agent type. The type shows only when no name was given.

@@ -226,6 +226,8 @@ Pilot Mode's hooks run in every session that loads the plugin. What Pilot Mode d
 
 Source: [Mods overview, where mods run](https://code.claude.com/docs/en/plugins/mods/overview#where-mods-run).
 
+**ChatGPT and Codex:** the mod does not run there. The [`portable`](https://github.com/eliot117/pilot-mode/tree/main/portable) folder has the plan, build, check and review rules as a skill and as text for ChatGPT's custom instructions. They are rules for the model to follow: they pick no model and set no effort.
+
 ## How it works
 
 <p align="center">

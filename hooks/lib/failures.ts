@@ -2,6 +2,7 @@
 // reasoning. Normalization adapted from claude-router's fingerprint rules (Alexei Ledenev, MIT).
 import type { FailureRecord, LadderState, Tier } from './types.ts'
 import { tierRank, TIERS } from './types.ts'
+import { isTempPath, slashes } from './paths.ts'
 import { tools } from './shell.ts'
 
 // A verification tool, read after shell.ts removed its wrappers. Package managers may carry flags before the script.
@@ -60,15 +61,15 @@ export function failKey(command: string, output: string): string {
 }
 
 // writesFiles: the command changes files in the workspace. Models edit through Bash as often as through Edit: sed -i,
-// a Python heredoc that opens a file to write, a redirect, tee, git apply. A write under /tmp or to /dev/null is not
-// an edit of the work.
-const SCRATCH = /^(?:\/tmp\/|\/dev\/|\/private\/tmp\/|\$TMPDIR)/
+// a Python heredoc that opens a file to write, a redirect, tee, git apply. A write to a temp folder or to a null
+// device is not an edit of the work.
+const isScratch = (target: string) => /^(?:\/dev\/|\$null$|nul$)/i.test(target) || isTempPath(target)
 const WRITE_TOOL = /^(?:sed\s+(?:-[a-zA-Z]*i|--in-place)|perl\s+-[a-zA-Z]*i|tee\b|git\s+(?:apply|am|cherry-pick|merge)\b|patch\b|truncate\b|mv\b|cp\b|rm\b)/
 export function writesFiles(command: string): boolean {
   if (/\bpython[\d.]*\s+-?\s*<<[\s\S]*?(?:open\([^)]*['"](?:w|a|r\+)|\.write_text\(|\.write\()/.test(command)) return true
   for (const t of tools(command)) {
     if (WRITE_TOOL.test(t)) return true
-    for (const m of t.matchAll(/(?:^|[^>&\d])>>?\s*([^\s&|;]+)/g)) if (!SCRATCH.test(m[1]) && !/^&/.test(m[1])) return true
+    for (const m of t.matchAll(/(?:^|[^>&\d])>>?\s*("[^"]*"|'[^']*'|[^\s&|;]+)/g)) if (!isScratch(m[1]) && !/^&/.test(m[1])) return true
   }
   return false
 }
@@ -97,6 +98,7 @@ export function normalize(output: string): string {
     .replace(/\b\d+(\.\d+)?\s?(ms|s|µs|ns)\b/g, '<t>')
     .replace(/\(\d+(\.\d+)?s\)/g, '(<t>)')
     .replace(/\/(?:private\/)?(?:var\/folders|tmp)\/[^\s:]+/g, '<tmp>')
+    .replace(/(?:\b[A-Za-z]:|\/[a-z])[\\/]+(?:[^\\/\n:'"]+[\\/]+){1,6}?AppData[\\/]+Local[\\/]+Temp[\\/][^\s:'"]+/gi, '<tmp>')
     .replace(/:\d+(:\d+)?\b/g, ':<n>')
     .replace(/0x[0-9a-f]+/gi, '<addr>')
     .replace(/[ \t]+$/gm, '')
@@ -165,11 +167,11 @@ export function failingTests(norm: string): string[] {
 // in review: `git stash push -- src` keeps the new tests, and they would have excused their own later failures.
 export function ownTest(test: string, edited: string[]): boolean {
   const file = test.includes('::') ? test.split('::')[0] : test.split('.').slice(0, -2).join('/')
-  return !!file && edited.some((p) => p.endsWith(file) || p.replace(/\.py$/, '').endsWith(file))
+  return !!file && edited.map(slashes).some((p) => p.endsWith(file) || p.replace(/\.py$/, '').endsWith(file))
 }
-// isScratchRun: the check runs in a copy under /tmp, not in the work. Found live: tomlkit copied its new tests next to
+// isScratchRun: the check runs in a copy in a temp folder, not in the work. Found live: tomlkit copied its new tests next to
 // the original code in /tmp/orig_repo to show they fail there, and that read as a regression of the work.
-export const isScratchRun = (command: string) => tools(command).some((t) => /^cd\s+['"]?(?:\/tmp\/|\/private\/tmp\/|\$\{?TMPDIR)/.test(t))
+export const isScratchRun = (command: string) => tools(command).some((t) => isTempPath(t.match(/^(?:cd(?:\s+\/d)?|pushd|Set-Location)\s+(.+)$/i)?.[1] ?? ''))
 export const isStashRun = (command: string) => /^git\s+stash(?:\s+(?:push|save|-q|--quiet|-u|--include-untracked)\b|\s*$)/.test(tools(command)[0] ?? '')
 export function onlyPreexisting(tests: string[], baseline: string[], spec: string): boolean {
   if (!tests.length || !tests.every((t) => baseline.includes(t))) return false
@@ -250,7 +252,7 @@ export function regression(history: FailureRecord[], s: Pick<LadderSignals, 'pas
   if (!compile && !last.tests?.length && !FAILURE_MARKERS.test(last.evidence)) return null
   if (passedAt !== undefined && passedAt < last.at && (!before || passedAt > before.at)) {
     const edited = s.editedSincePass?.(passedAt) ?? []
-    if (edited.length && edited.every((p) => TEST_PATH.test(p))) return null
+    if (edited.length && edited.every((p) => TEST_PATH.test(slashes(p)))) return null
     return compile ? 'compile' : 'test'
   }
   if (!before) return null

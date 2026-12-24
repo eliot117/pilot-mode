@@ -22,6 +22,8 @@ test('influence: plan against later edits, matched on the path tail', () => {
   assert.equal(influence([], ['a.ts']), 'unknown')
   assert.equal(influence(['src/a.ts'], []), 'ignored')
   assert.equal(influence(['src/a.ts'], ['/repo/src/a.ts']), 'followed')
+  assert.equal(influence(['src/a.ts'], ['C:\\repo\\src\\a.ts']), 'followed', 'a Windows edit path')
+  assert.deepEqual(planFiles('Edit src\\a.ts first.'), ['src/a.ts'])
   assert.equal(influence(['src/a.ts', 'src/b.ts', 'src/c.ts'], ['src/a.ts']), 'partial')
   assert.equal(influence(['src/a.ts'], ['src/z.ts']), 'ignored')
 })
