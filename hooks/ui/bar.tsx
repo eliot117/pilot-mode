@@ -99,11 +99,12 @@ export function drawHelpers(c: Ctx, v: View) {
 
 // Hide folds all of Pilot Mode's rows into one line: the model and effort the bar names (the live route, or the last task's
 // main one). The whole line is a Button, and a press shows everything again. The state lives here, in the UI layer only, so
-// it lasts until the next reload. A paused turn, or a judge or model that stopped answering, keeps its title on the line,
+// it lasts until the person's next message. A paused turn, or a judge or model that stopped answering, keeps its title on the line,
 // because a stop must never look like a quiet bar.
 const HIDE = 'Hide'
 let barHidden = false
 export const isBarHidden = () => barHidden
+export function unhideBar($: EngineInterface) { if (barHidden) setBarHidden($, false) }
 function setBarHidden($: EngineInterface, hidden: boolean) {
   barHidden = hidden
   try { $.ui.invalidate('ui.render') } catch {}

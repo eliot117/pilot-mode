@@ -25,6 +25,7 @@ import { useV4, v4AgentSpawn, v4SessionStart, v4Append, v4Attachment, v4CommandR
 import { setOptions } from './options.ts'
 import { setSources } from './ui/publish.ts'
 import { since55 } from './lib/latest.ts'
+import { unhideBar } from './ui/bar.tsx'
 import { registerUi, uiStart } from './ui/register-ui.tsx'
 import { ckAfter, ckBefore, ckEnd, ckInit, ckPromptSubmit, ckTurn } from './cachekeeper.ts'
 
@@ -296,7 +297,12 @@ export const register: Register = (on, options) => {
   }).then(async (res: any) => { await uiStart($); await ckInit($); return res }))
 
   // The guardian sees each prompt first (a handoff), then the router decides the route.
-  on('prompt.submit', async ($, e, next) => ckPromptSubmit($, e, (e1: any) => guardianPromptSubmit($, e1, (e2: any) => routePrompt($, e2, next)))).catch(($, e, next) => next(e))
+  on('prompt.submit', async ($, e, next) => {
+    // A bar put away with Hide is back with the person's next message.
+    const from = (e as any).origin?.kind
+    if (!from || from === 'composer' || from === 'bridge') unhideBar($)
+    return ckPromptSubmit($, e, (e1: any) => guardianPromptSubmit($, e1, (e2: any) => routePrompt($, e2, next)))
+  }).catch(($, e, next) => next(e))
 
   on('turn.step', async function* ($, e, next) {
     try { await gStep($, e) } catch {} // the guardian counts the request; it never blocks one
