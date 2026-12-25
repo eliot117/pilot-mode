@@ -10,6 +10,7 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 - `/pilot-mode <model>` keeps the chat on a model for the whole session, with routing on: `sonnet`, `opus`, `haiku` (the newest of the family) or a full id of one. Fable is not covered.
 - Pilot Mode uses the newest version of each family. It checks about once a day whether a newer version answers on your account, and goes back when a version stops answering. `latestModels` in `config.json` holds a family on one version.
 - A **Hide** button on the bar folds the display above the prompt to one line: the model and effort in use, or last used. Click the line to show everything again.
+- The row above the bar shows the weekly limit at the far right, next to the 5-hour limit on the left: the same bar, with the percent after it.
 
 ### Changed
 

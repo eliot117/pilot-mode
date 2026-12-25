@@ -156,13 +156,13 @@ describe('the Pilot Mode palettes (opt-in)', () => {
   })
 })
 
-describe('the 5-hour usage bar', () => {
+describe('the usage row: 5-hour bar left, weekly bar right', () => {
   const withLimits = (limits: { name: string; percent: number }[]) => {
     const s = stateOf('auto-normal')
     return buildView(s.router as any, s.guard as any, { ...(s.usage as any), limits }, s.now)
   }
   const texts = async (ui: any) => (await ui.findAll({ type: 'Text' })).map((x: any) => x.text)
-  test('shows the percent used on the left of a 20-cell bar, at the very top, and nothing else', async ($, on) => {
+  test('shows the percent used on the left of a 20-cell 5-hour bar, at the very top', async ($, on) => {
     seed(on, 'auto-normal', withLimits([{ name: 'seven_day', percent: 80 }, { name: 'five_hour', percent: 37 }]))
     const ui = await $.ui.mount(BAND('terminal', 120))
     const t = await text(ui)
@@ -170,7 +170,36 @@ describe('the 5-hour usage bar', () => {
     expect(t.indexOf('hm-usage')).toBeLessThan(t.indexOf('hm-bar'))
     // The first words drawn are the whole row, then its parts: the percent, a space, 7 of 20 cells filled, the rest dim.
     expect((await texts(ui)).slice(0, 5)).toEqual([`37% ${'━'.repeat(20)}`, '37%', ' ', '━'.repeat(7), '━'.repeat(13)])
-    expect(await words(ui)).not.toContain('80%')
+    await ui.unmount()
+  })
+  for (const surface of SURFACES) {
+    test(`${surface}: the weekly bar is at the far right of the same row, the same size, with its percent after the bar`, async ($, on) => {
+      seed(on, 'auto-normal', withLimits([{ name: 'seven_day', percent: 80 }, { name: 'five_hour', percent: 37 }]))
+      const ui = await $.ui.mount(BAND(surface, 100))
+      expect((await texts(ui)).slice(5, 10)).toEqual([`${'━'.repeat(20)} 80%`, '━'.repeat(16), '━'.repeat(4), ' ', '80%'])
+      expect((await ui.find({ key: 'hm-usage' }))!.props).toMatchObject({ flexDirection: 'row', flexWrap: 'wrap' })
+      // It fills the rest of its line and draws at the end, so it stays right when a narrow band wraps it.
+      expect((await ui.find({ key: 'hm-usage-week' }))!.props).toMatchObject({ flexGrow: 1, flexShrink: 0, justifyContent: 'flex-end' })
+      expect((await ui.find({ key: 'hm-usage-5h' }))!.props.flexGrow).toBeUndefined()
+      const t = await text(ui)
+      expect(t.indexOf('hm-usage-5h')).toBeLessThan(t.indexOf('hm-usage-week'))
+      expect(t.indexOf('hm-usage-week')).toBeLessThan(t.indexOf('hm-bar'))
+      await ui.unmount()
+    })
+  }
+  test('with only the weekly window, its bar stays on the right and there is no 5-hour bar', async ($, on) => {
+    seed(on, 'auto-normal', withLimits([{ name: 'seven_day', percent: 40 }]))
+    const ui = await $.ui.mount(BAND('desktop', 100))
+    expect((await ui.find({ key: 'hm-usage-week' }))!.props).toMatchObject({ flexGrow: 1, justifyContent: 'flex-end' })
+    expect((await texts(ui))[0]).toBe(`${'━'.repeat(20)} 40%`)
+    expect(await text(ui)).not.toContain('hm-usage-5h')
+    await ui.unmount()
+  })
+  test('with only the 5-hour window, there is no weekly bar', async ($, on) => {
+    seed(on, 'auto-normal', withLimits([{ name: 'five_hour', percent: 37 }]))
+    const ui = await $.ui.mount(BAND('desktop', 100))
+    expect(await text(ui)).toContain('hm-usage-5h')
+    expect(await text(ui)).not.toContain('hm-usage-week')
     await ui.unmount()
   })
   for (const p of [0, 1, 50, 100]) {
@@ -187,8 +216,8 @@ describe('the 5-hour usage bar', () => {
   }
   const missing: [string, { name: string; percent: number }[]][] = [
     ['no limits at all', []],
-    ['only the weekly window', [{ name: 'seven_day', percent: 40 }]],
-    ['a 5-hour value that is not a number', [{ name: 'five_hour', percent: Number.NaN }]],
+    ['only a gateway spend limit', [{ name: 'spend_limit', percent: 40 }]],
+    ['values that are not numbers', [{ name: 'five_hour', percent: Number.NaN }, { name: 'seven_day', percent: Number.NaN }]],
   ]
   for (const [why, limits] of missing) {
     test(`is hidden, not drawn as 0%, with ${why}`, async ($, on) => {
@@ -202,7 +231,7 @@ describe('the 5-hour usage bar', () => {
     })
   }
   // End to end: the engine's rateLimits (named by `kind`) go through the real usageSnap to the bar.
-  test('reads the 5-hour window from the engine by its kind and draws it', async ($, on) => {
+  test('reads both windows from the engine by their kind and draws them', async ($, on) => {
     // A test's own $ calls sit above its hooks, so usageSnap gets an engine that answers session.usage directly.
     const engine = { session: { usage: async () => ({ startedAt: 0, context: { tokens: 1000, window: 1000000 }, rateLimits: [{ kind: 'seven_day', percentUsed: 80 }, { kind: 'five_hour', percentUsed: 42 }] }) } }
     const snap = await usageSnap(engine as any)
@@ -213,7 +242,7 @@ describe('the 5-hour usage bar', () => {
     const row = (await texts(ui)).slice(0, 5)
     expect(row[1]).toBe('42%')
     expect(row[3].length).toBe(8)
-    expect(await words(ui)).not.toContain('80%')
+    expect((await texts(ui))[5]).toBe(`${'━'.repeat(20)} 80%`)
     await ui.unmount()
   })
 })

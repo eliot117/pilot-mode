@@ -23,29 +23,44 @@ export function drawAlert(c: Ctx, a: Alert) {
   )
 }
 
-// The 5-hour usage bar: one row at the very top of the band, the percent used on the left and then the bar. It has the
-// size of Cache Clock's bar (20 cells of ━, in the same plain Text as the words next to it): the filled part in a colour
-// that turns from good to warn to error as the window fills, the rest dim. The value is the engine's `five_hour` rate-limit
-// window (View.usage.limits); only that window, never the weekly one. No value, no bar: it is hidden, never drawn as 0%.
+// The usage row: one row at the very top of the band. The 5-hour window is on the left, with the percent used and then the
+// bar. The weekly window is at the far right, with the bar and then the percent. Each bar has the size of Cache Clock's bar
+// (20 cells of ━, in the same plain Text as the words next to it): the filled part in a colour that turns from good to warn
+// to error as the window fills, the rest dim. The values are the engine's `five_hour` and `seven_day` rate-limit windows
+// (View.usage.limits). No value, no bar: it is hidden, never drawn as 0%. A band too narrow for both puts the weekly bar on
+// the next line, still at the right: its box takes the free width of its line and draws at the end of it.
 export const USAGE_BAR = 20
-export function fiveHourPercent(v: View): number | null {
-  const w = v.usage?.limits?.find((l) => l.name === 'five_hour')
+export function limitPercent(v: View, name: 'five_hour' | 'seven_day'): number | null {
+  const w = v.usage?.limits?.find((l) => l.name === name)
   return w && Number.isFinite(w.percent) ? Math.min(100, Math.max(0, w.percent)) : null
 }
-export function drawUsageBar(c: Ctx, v: View) {
+function drawLimit(c: Ctx, key: string, p: number, percentLast: boolean) {
   const { Box, Text } = c.els
-  const p = fiveHourPercent(v)
-  if (p === null) return null
   const filled = Math.round((p / 100) * USAGE_BAR)
   const color = p >= 90 ? c.t.error : p >= 70 ? c.t.warn : c.t.guard
+  const percent = <Text bold color={color}>{`${Math.round(p)}%`}</Text>
   return (
-    <Box key="hm-usage" flexDirection="row">
+    <Box key={key} flexDirection="row" flexShrink={0} {...(percentLast ? { flexGrow: 1, justifyContent: 'flex-end' } : {})}>
       <Text>
-        <Text bold color={color}>{`${Math.round(p)}%`}</Text>
-        <Text> </Text>
+        {percentLast ? null : percent}
+        {percentLast ? null : <Text> </Text>}
         <Text color={color}>{'━'.repeat(filled)}</Text>
         <Text color={c.t.dim}>{'━'.repeat(USAGE_BAR - filled)}</Text>
+        {percentLast ? <Text> </Text> : null}
+        {percentLast ? percent : null}
       </Text>
+    </Box>
+  )
+}
+export function drawUsageBar(c: Ctx, v: View) {
+  const { Box } = c.els
+  const session = limitPercent(v, 'five_hour')
+  const week = limitPercent(v, 'seven_day')
+  if (session === null && week === null) return null
+  return (
+    <Box key="hm-usage" flexDirection="row" flexWrap="wrap" columnGap={1}>
+      {session === null ? null : drawLimit(c, 'hm-usage-5h', session, false)}
+      {week === null ? null : drawLimit(c, 'hm-usage-week', week, true)}
     </Box>
   )
 }
